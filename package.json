@@ -1,0 +1,65 @@
+{
+  "name": "bridge-cli",
+  "version": "0.1.0",
+  "description": "A web CLI terminal overlay for Vue, React, and vanilla JS – run anything through it.",
+  "type": "module",
+  "keywords": [
+    "cli",
+    "terminal",
+    "web-cli",
+    "vue",
+    "react",
+    "vanilla",
+    "overlay",
+    "command-palette"
+  ],
+  "license": "MIT",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "import": "./src/index.js"
+    },
+    "./vue": {
+      "import": "./src/vue/BridgeCLI.vue"
+    },
+    "./react": {
+      "import": "./src/react/BridgeCLI.jsx"
+    },
+    "./vanilla": {
+      "import": "./src/vanilla/index.js"
+    },
+    "./core": {
+      "import": "./src/core/engine.js"
+    }
+  },
+  "main": "./src/index.js",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "react": ">=17",
+    "react-dom": ">=17",
+    "vue": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "vite": "^5.0.0"
+  },
+  "dependencies": {
+    "@blcklab/freedom": "file:../freedom",
+    "@blcklab/freedom-lite": "file:../freedom-lite"
+  }
+}
