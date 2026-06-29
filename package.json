@@ -1,8 +1,57 @@
 {
-  "name": "bridge-cli",
-  "version": "0.1.0",
-  "description": "A web CLI terminal overlay for Vue, React, and vanilla JS – run anything through it.",
+  "name": "@blcklab/bridge",
+  "version": "0.2.0",
+  "description": "Framework-agnostic web terminal for Vue, React, and vanilla JavaScript.",
   "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js",
+      "require": "./dist/core/index.cjs"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js",
+      "require": "./dist/react/index.cjs"
+    },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "import": "./dist/vue/index.js",
+      "require": "./dist/vue/index.cjs"
+    },
+    "./vanilla": {
+      "types": "./dist/vanilla/index.d.ts",
+      "import": "./dist/vanilla/index.js",
+      "require": "./dist/vanilla/index.cjs"
+    },
+    "./themes": {
+      "types": "./dist/core/theme.d.ts",
+      "import": "./dist/core/theme.js",
+      "require": "./dist/core/theme.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
+  },
   "keywords": [
     "cli",
     "terminal",
@@ -10,38 +59,14 @@
     "vue",
     "react",
     "vanilla",
-    "overlay",
-    "command-palette"
+    "command-palette",
+    "typescript"
   ],
+  "author": "",
   "license": "MIT",
-  "sideEffects": [
-    "**/*.css"
-  ],
-  "exports": {
-    ".": {
-      "import": "./src/index.js"
-    },
-    "./vue": {
-      "import": "./src/vue/BridgeCLI.vue"
-    },
-    "./react": {
-      "import": "./src/react/BridgeCLI.jsx"
-    },
-    "./vanilla": {
-      "import": "./src/vanilla/index.js"
-    },
-    "./core": {
-      "import": "./src/core/engine.js"
-    }
-  },
-  "main": "./src/index.js",
-  "files": [
-    "src",
-    "README.md"
-  ],
   "peerDependencies": {
-    "react": ">=17",
-    "react-dom": ">=17",
+    "react": ">=18",
+    "react-dom": ">=18",
     "vue": ">=3"
   },
   "peerDependenciesMeta": {
@@ -56,10 +81,16 @@
     }
   },
   "devDependencies": {
-    "vite": "^5.0.0"
+    "@types/react": "^18.3.12",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsup": "^8.5.1",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.9",
+    "vue": "^3.5.13"
   },
   "dependencies": {
-    "@blcklab/freedom": "file:../freedom",
-    "@blcklab/freedom-lite": "file:../freedom-lite"
+    "@blcklab/freedom":"file:../freedom"
   }
 }

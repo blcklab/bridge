@@ -1,53 +1,69 @@
-# bridge-cli
+# @blcklab/bridge
 
-A sleek web CLI terminal overlay. Drop it into **Vue 3**, **React**, or plain **vanilla JS** — zero dependencies beyond your chosen framework.
+A tiny framework-agnostic web terminal for **Vue**, **React**, and **vanilla JavaScript**.
 
+Bridge is built like a real npm library: source lives in `src`, `npm run build` generates `dist`, and npm publishes only the built output.
+
+Styles are injected automatically. Users do **not** need to import a CSS file.
+
+## Install
+
+```bash
+npm install @blcklab/bridge
 ```
-npm install bridge-cli
+
+Bridge uses `@blcklab/freedom` internally for dragging. Because it is listed as a dependency, users do not need to install it separately. Publish `@blcklab/freedom` first, then publish `@blcklab/bridge`.
+
+Install the framework you use:
+
+```bash
+npm install vue
+# or
+npm install react react-dom
 ```
 
----
+## Import
 
-## Features
+Root exports:
 
-- ASCII logo with per-character gradient on boot
-- Command history (↑ ↓)
-- Ghost inline autocomplete (Tab)
-- Async command support (fetch, animations, streams)
-- Programmatic `write` / `writeError` / `writeSuccess` / `writeInfo`
-- Built-in commands: `help`, `clear`, `cls`, `reset`, `echo`, `history`
-- Theming via CSS variables
-- Hotkey support (vanilla)
-- `engineRef` escape hatch for imperative control
+```ts
+import { vueBridge } from '@blcklab/bridge'
+import { reactBridge } from '@blcklab/bridge'
+import { createBridge } from '@blcklab/bridge'
+```
 
----
+Subpath imports are also available:
 
-## Vue 3
+```ts
+import BridgeCLI from '@blcklab/bridge/vue'
+import { BridgeCLI } from '@blcklab/bridge/react'
+import { createBridge } from '@blcklab/bridge/vanilla'
+```
+
+## No CSS import required
+
+Do **not** add this:
+
+```ts
+import '@blcklab/bridge/style.css'
+```
+
+Bridge injects the styles automatically when the Vue, React, or vanilla adapter is used.
+
+## Vue
 
 ```vue
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue'
-import BridgeCLI from 'bridge-cli/vue'
+import { vueBridge as BridgeCLI } from '@blcklab/bridge'
 
 const open = ref(false)
 
 const commands = [
   {
     name: 'greet',
-    description: 'say hello',
-    action: () => 'Hello, world!',
-  },
-  {
-    name: 'fetch-joke',
-    description: 'fetch a random joke from the internet',
-    action: async (args, cli) => {
-      cli.writeInfo('fetching joke...')
-      const res = await fetch('https://icanhazdadjoke.com/', {
-        headers: { Accept: 'application/json' },
-      })
-      const { joke } = await res.json()
-      return joke
-    },
+    description: 'Say hello',
+    action: () => 'Hello from Bridge!',
   },
 ]
 </script>
@@ -59,40 +75,28 @@ const commands = [
     v-model:open="open"
     name="myapp"
     :commands="commands"
-    :colors="['#8b5cf6', '#3b82f6', '#06b6d4']"
+    position="bottom-right"
+    width="720px"
   />
 </template>
 ```
 
-### Props
-
-| Prop       | Type      | Default                          | Description                        |
-|------------|-----------|----------------------------------|------------------------------------|
-| `open`     | `Boolean` | `false`                          | v-model:open toggle                |
-| `name`     | `String`  | `'bridge'`                       | App name shown in logo + titlebar  |
-| `commands` | `Array`   | `[]`                             | Array of command objects           |
-| `colors`   | `Array`   | `['#8b5cf6','#3b82f6','#06b6d4']`| Logo gradient color stops          |
-| `theme`    | `Object`  | `{}`                             | Override CSS variables             |
-
----
-
 ## React
 
-```jsx
-import { useState, useRef } from 'react'
-import { BridgeCLI } from 'bridge-cli/react'
+```tsx
+import { useState } from 'react'
+import { reactBridge as BridgeCLI } from '@blcklab/bridge'
 
 const commands = [
   {
     name: 'greet',
-    description: 'say hello',
-    action: () => 'Hello, world!',
+    description: 'Say hello',
+    action: () => 'Hello from Bridge!',
   },
 ]
 
 export default function App() {
   const [open, setOpen] = useState(false)
-  const cliRef = useRef(null)   // optional: access engine imperatively
 
   return (
     <>
@@ -103,151 +107,325 @@ export default function App() {
         onClose={() => setOpen(false)}
         name="myapp"
         commands={commands}
-        engineRef={cliRef}
+        position="top-right"
+        width="720px"
       />
     </>
   )
 }
 ```
 
-### Props
+## Vanilla JavaScript
 
-| Prop        | Type       | Default    | Description                          |
-|-------------|------------|------------|--------------------------------------|
-| `open`      | `boolean`  | `false`    | Controlled open state                |
-| `onClose`   | `function` | —          | Called when Esc or × is pressed      |
-| `name`      | `string`   | `'bridge'` | App name                             |
-| `commands`  | `array`    | `[]`       | Command objects                      |
-| `colors`    | `array`    | purple→blue→cyan | Logo gradient                  |
-| `theme`     | `object`   | `{}`       | CSS variable overrides               |
-| `engineRef` | `ref`      | —          | Set to get engine access             |
-
----
-
-## Vanilla JS
-
-```js
-import { createBridge } from 'bridge-cli/vanilla'
+```ts
+import { createBridge } from '@blcklab/bridge'
 
 const cli = createBridge({
   name: 'myapp',
+  hotkey: '`',
+  position: 'bottom-right',
+  width: '720px',
   commands: [
-    { name: 'greet', description: 'say hello', action: () => 'Hello!' },
+    { name: 'greet', description: 'Say hello', action: () => 'Hello!' },
   ],
-  hotkey: '`',   // press backtick to toggle
 })
 
-// Programmatic control
 cli.open()
-cli.close()
-cli.toggle()
-
-// Write output at any time
-cli.engine.write('task complete')
-cli.engine.writeSuccess('deployed ✓')
-cli.engine.writeError('connection refused')
-
-// Tear down
-cli.destroy()
 ```
 
-### Options
+## Positioning
 
-| Option    | Type       | Default               | Description                        |
-|-----------|------------|-----------------------|------------------------------------|
-| `name`    | `string`   | `'bridge'`            | App name                           |
-| `commands`| `array`    | `[]`                  | Command objects                    |
-| `colors`  | `array`    | purple→blue→cyan      | Logo gradient                      |
-| `theme`   | `object`   | `{}`                  | CSS variable overrides             |
-| `mountTo` | `Element`  | `document.body`       | Where to attach the terminal DOM   |
-| `hotkey`  | `string`   | `null`                | Key to toggle terminal (e.g. `'``'`) |
+Bridge defaults to `position="center"`. This is the best default for a terminal overlay because it is visible immediately on desktop and mobile.
 
----
+```vue
+<BridgeCLI v-model:open="open" />
+```
+
+To use a different built-in fixed position, pass a preset:
+
+```vue
+<BridgeCLI v-model:open="open" position="center" />
+<BridgeCLI v-model:open="open" position="top" />
+<BridgeCLI v-model:open="open" position="bottom" />
+<BridgeCLI v-model:open="open" position="left" />
+<BridgeCLI v-model:open="open" position="right" />
+<BridgeCLI v-model:open="open" position="top-left" />
+<BridgeCLI v-model:open="open" position="top-right" />
+<BridgeCLI v-model:open="open" position="bottom-left" />
+<BridgeCLI v-model:open="open" position="bottom-right" />
+```
+
+Available presets:
+
+```ts
+type BridgePosition =
+  | 'center'
+  | 'middle'
+  | 'top'
+  | 'bottom'
+  | 'left'
+  | 'right'
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-right'
+```
+
+On mobile, edge/corner presets automatically center horizontally so the terminal remains usable on small screens.
+
+## Overlay and outside click
+
+No overlay is shown by default:
+
+```ts
+overlay: false
+```
+
+Enable dark/blur overlay:
+
+```vue
+<BridgeCLI v-model:open="open" position="center" overlay />
+```
+
+Enable outside-click close:
+
+```vue
+<BridgeCLI v-model:open="open" position="center" auto-close />
+```
+
+`autoClose` works with the default `center` position and all other position presets.
+
+## Sizing
+
+Only `width` is exposed:
+
+```vue
+<BridgeCLI v-model:open="open" width="720px" />
+<BridgeCLI v-model:open="open" width="92vw" />
+```
+
+Bridge keeps the terminal mobile responsive internally.
+
+## Layering
+
+`zIndex` defaults to `50`:
+
+```vue
+<BridgeCLI v-model:open="open" position="bottom-right" :z-index="100" />
+```
+
+## Caret color
+
+The input caret is customizable:
+
+```vue
+<BridgeCLI v-model:open="open" caret-color="#22d3ee" />
+```
+
+```tsx
+<BridgeCLI open={open} onClose={() => setOpen(false)} caretColor="#22d3ee" />
+```
+
+```ts
+createBridge({ caretColor: '#22d3ee' })
+```
+
+## Focus
+
+The terminal focuses the input automatically when opened.
+
+Disable it with:
+
+```vue
+<BridgeCLI v-model:open="open" :auto-focus="false" />
+```
+
+## Dragging
+
+Dragging is enabled by default through `@blcklab/freedom`:
+
+```vue
+<BridgeCLI v-model:open="open" />
+```
+
+Disable dragging:
+
+```vue
+<BridgeCLI v-model:open="open" :draggable="false" />
+```
 
 ## Commands
 
-Each command is a plain object:
-
-```js
-{
-  name: 'deploy',
-  description: 'deploy to production',
-
-  // action receives: (args: string[], cli: BridgeCLI) => string | object | array | void
-  action: async (args, cli) => {
-    cli.writeInfo('deploying...')
-
-    // args = tokens after the command name
-    const env = args[0] ?? 'staging'
-
-    await deploy(env)
-
-    cli.writeSuccess(`deployed to ${env}`)
-
-    // Returning a string pushes it as output too
-    // Return nothing if you already pushed via cli.write*
+```ts
+const commands = [
+  {
+    name: 'deploy',
+    description: 'Deploy the app',
+    action: async (args, cli) => {
+      cli.writeInfo('Deploying...')
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      return 'Done.'
+    },
   },
-}
+]
 ```
 
-### Return values
+Command actions receive:
 
-| Return type         | Effect                                      |
-|---------------------|---------------------------------------------|
-| `string`            | Pushed as a plain output line               |
-| `{ text, color }`   | Pushed as a colored line                    |
-| `Array`             | Each item pushed individually               |
-| `void` / `undefined`| Nothing pushed (use `cli.write*` instead)   |
-
----
-
-## Theming
-
-Pass a `theme` object to override CSS variables:
-
-```js
-{
-  bg:     'rgba(10,10,20,0.9)',       // terminal background
-  border: 'rgba(139,92,246,0.3)',     // border color
-  prompt: '#f472b6',                  // prompt color
-  font:   '"Operator Mono", monospace',
-}
+```ts
+(args: string[], cli: BridgeCLI) => string | void | Promise<string | void>
 ```
-
----
-
-## Programmatic API (`engine`)
-
-Every adapter exposes the underlying `BridgeCLI` engine instance:
-
-```js
-// Vue: via defineExpose, access via template ref
-// React: via engineRef prop
-// Vanilla: cli.engine
-
-engine.write('hello')                          // plain line
-engine.writeSuccess('done ✓')                  // green
-engine.writeError('something failed')          // red
-engine.writeInfo('loading...')                 // blue
-engine.stream('typing...', '#e5e5e5', 15)      // typewriter effect (async)
-engine.run('greet')                            // run a command programmatically
-```
-
----
 
 ## Built-in commands
 
-| Command   | Description                     |
-|-----------|---------------------------------|
-| `help`    | List all commands               |
-| `clear`   | Clear output                    |
-| `cls`     | Alias for clear                 |
-| `reset`   | Reboot terminal (redraw logo)   |
-| `echo`    | Echo arguments back             |
-| `history` | Show command history            |
+- `help`
+- `clear`
+- `cls`
+- `reset`
+- `echo`
+- `history`
 
----
+## Themes
+
+Use a preset:
+
+```vue
+<BridgeCLI v-model:open="open" theme-preset="cobalt" />
+```
+
+Available presets:
+
+- `night`
+- `light`
+- `cobalt`
+- `carbon`
+
+Override theme values:
+
+```vue
+<BridgeCLI
+  v-model:open="open"
+  :theme="{
+    bg: 'rgba(0,0,0,.9)',
+    prompt: '#4ade80',
+    caret: '#22d3ee'
+  }"
+/>
+```
+
+## Slots
+
+Vue slots:
+
+```vue
+<BridgeCLI v-model:open="open">
+  <template #titlebar="{ close }">
+    <div class="custom-titlebar">
+      <span>My CLI</span>
+      <button @click="close">Close</button>
+    </div>
+  </template>
+
+  <template #line="{ line }">
+    <div class="custom-line">{{ line.text }}</div>
+  </template>
+</BridgeCLI>
+```
+
+React slots are passed as functions:
+
+```tsx
+<BridgeCLI
+  open={open}
+  onClose={() => setOpen(false)}
+  slots={{
+    titlebar: ({ close }) => <button onClick={close}>Close</button>,
+    line: (line) => <div>{line.text}</div>,
+  }}
+/>
+```
+
+## Engine API
+
+```ts
+cli.engine.write('Hello')
+cli.engine.writeInfo('Info')
+cli.engine.writeSuccess('Success')
+cli.engine.writeError('Error')
+cli.engine.run('help')
+cli.engine.setInput('echo hello')
+cli.engine.autocomplete()
+```
+
+## Build
+
+```bash
+npm install
+npm run build
+```
+
+The build outputs `dist` through `tsup`.
+
+## Publish
+
+Because this is a scoped public package:
+
+```bash
+npm publish --access public
+```
+
+The package publishes only:
+
+```json
+{
+  "files": ["dist", "README.md", "LICENSE"]
+}
+```
+
+`.npmignore` is optional when `files` is set.
+
+## Recommended release order
+
+```bash
+cd freedom
+npm publish --access public
+
+cd bridge
+npm publish --access public
+```
 
 ## License
 
 MIT
+
+### Stable first paint
+
+Bridge waits until the terminal is measured and `@blcklab/freedom` is initialized before revealing it. This prevents the center-position flash where the terminal briefly appears from the left before snapping into place. The input still auto-focuses after the terminal is stable.
+
+## Build note
+
+Styles are injected automatically by the adapters through `injectBridgeStyles()`, so users do not need to import a CSS file.
+
+
+### Terminal transparency
+
+Bridge keeps the current theme transparency by default. Set `transparency` only when you want the terminal background to be more see-through while keeping the text fully readable.
+
+```vue
+<BridgeCLI v-model:open="open" :transparency="0.72" />
+```
+
+```tsx
+<BridgeCLI open={open} onClose={() => setOpen(false)} transparency={0.72} />
+```
+
+```ts
+createBridge({ transparency: 0.72 })
+```
+
+`1` keeps the current theme background, `0.7` makes the terminal glassier, and `0` makes only the terminal background fully transparent.
+
+
+### Input readability
+
+Bridge renders the real typed input separately from the ghost autocomplete text. The ghost layer only displays the remaining suggestion, so typed characters do not appear doubled or shadowed while typing.

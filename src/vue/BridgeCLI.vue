@@ -1,424 +1,362 @@
 <script setup lang="ts">
-/**
- * bridge – Vue 3 component
- *
- * <BridgeCLI
- *   v-model:open="showCli"
- *   name="myapp"
- *   :commands="[{ name: 'greet', description: 'say hello', action: () => 'Hello!' }]"
- *   :colors="['#8b5cf6', '#3b82f6', '#06b6d4']"
- * />
- */
-
-import {
-  ref,
-  shallowRef,
-  watch,
-  computed,
-  onBeforeUnmount,
-  nextTick
-} from 'vue'
-import { BridgeCLI } from '../core/engine.js'
-
 import { freedom } from '@blcklab/freedom'
-import type { FreedomWindow } from '@blcklab/freedom'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import {
+  BridgeCLI as Engine,
+  type BridgeCommand,
+  type BridgeOutputLine,
+  type BridgeState,
+} from '../core/engine.js'
+import {
+  bridgeStyleVars,
+  type BridgePosition,
+  type BridgeTheme,
+  type BridgeThemePreset,
+} from '../core/theme.js'
+import { injectBridgeStyles } from '../style.js'
 
-const root = ref<HTMLElement | null>(null)
+injectBridgeStyles()
 
-let windowInstance: FreedomWindow | null = null
+type BridgeWelcome = string | BridgeOutputLine | Array<string | BridgeOutputLine>
 
-function destroyFreedomWindow() {
-  windowInstance?.destroy()
-  windowInstance = null
+const props = withDefaults(
+  defineProps<{
+    open?: boolean
+    name?: string
+    commands?: BridgeCommand[]
+    colors?: string[]
+    theme?: BridgeTheme
+    themePreset?: BridgeThemePreset
+    width?: string
+    zIndex?: number | string
+    caretColor?: string
+    transparency?: number | string
+    position?: BridgePosition
+    autoClose?: boolean
+    overlay?: boolean
+    autoFocus?: boolean
+    prompt?: string | ((cli: Engine) => string)
+    welcome?: BridgeWelcome
+    showWelcome?: boolean
+    maxHistory?: number
+    maxOutput?: number
+    ariaLabel?: string
+    draggable?: boolean
+  }>(),
+  {
+    open: false,
+    name: 'bridge',
+    commands: () => [],
+    colors: () => ['#8b5cf6', '#3b82f6', '#06b6d4'],
+    theme: () => ({}),
+    themePreset: 'night',
+    position: 'center',
+    zIndex: 50,
+    showWelcome: true,
+    draggable: true,
+    autoClose: false,
+    overlay: false,
+    autoFocus: true,
+  }
+)
+
+const emit = defineEmits<{
+  'update:open': [value: boolean]
+  close: []
+}>()
+
+const state = ref<BridgeState | null>(null)
+const inputRef = ref<HTMLInputElement | null>(null)
+const outputRef = ref<HTMLDivElement | null>(null)
+const win = ref<HTMLElement | null>(null)
+const isReady = ref(false)
+
+let revealFrame = 0
+let revealInnerFrame = 0
+let focusFrame = 0
+
+type FreedomWindow = { destroy?: () => void } | null | undefined
+let freedomWindow: FreedomWindow = null
+
+function mountFreedomWindow() {
+  if (!props.draggable || !win.value || freedomWindow) return
+  freedomWindow = freedom.window(win.value) as FreedomWindow
 }
 
+function destroyFreedomWindow() {
+  freedomWindow?.destroy?.()
+  freedomWindow = null
+}
 
+function focusInput() {
+  if (!props.autoFocus || !inputRef.value) return
+  if (focusFrame) cancelAnimationFrame(focusFrame)
+  focusFrame = requestAnimationFrame(() => inputRef.value?.focus({ preventScroll: true }))
+}
 
-// ─── Props / emits ────────────────────────────────────────────────────────────
+function revealWhenStable() {
+  if (revealFrame) cancelAnimationFrame(revealFrame)
+  if (revealInnerFrame) cancelAnimationFrame(revealInnerFrame)
 
-const props = defineProps({
-  open: { type: Boolean, default: false },
-  name: { type: String, default: 'bridge' },
-  commands: { type: Array, default: () => [] },
-  colors: {
-    type: Array,
-    default: () => ['#8b5cf6', '#3b82f6', '#06b6d4'],
-  },
-  theme: { type: Object, default: () => ({}) },
-})
+  revealFrame = requestAnimationFrame(() => {
+    mountFreedomWindow()
+    revealInnerFrame = requestAnimationFrame(() => {
+      if (!props.open) return
+      isReady.value = true
+      focusInput()
+    })
+  })
+}
 
-const emit = defineEmits(['update:open'])
-
-// ─── Engine ───────────────────────────────────────────────────────────────────
-
-// const state = shallowRef(null)
-
-// const engine = new BridgeCLI({
-//   name: props.name,
-//   commands: props.commands,
-//   colors: props.colors,
-//   onChange: (s) => {
-//     state.value = { ...s }
-//   },
-// })
-
-const state = shallowRef(null)
-
-const engine = new BridgeCLI({
-  name: props.name,
-  commands: props.commands,
-  colors: props.colors,
-  onChange: (stateSnapshot) => {
-    state.value = stateSnapshot
+const engine = new Engine({
+  onChange: (snapshot) => {
+    state.value = snapshot
   },
 })
-
-// Force initial state
-state.value = engine.getState()
-
-// ─── Expose for parent refs ───────────────────────────────────────────────────
 
 defineExpose({ engine })
 
-// ─── Computed from state ──────────────────────────────────────────────────────
-
-const headers = computed(() => state.value?.headers ?? [])
-const output  = computed(() => state.value?.output ?? [])
-const prompt  = computed(() => state.value?.prompt ?? '')
-const suggestion = computed(() => state.value?.suggestion ?? '')
-const localInput = computed({
-  get: () => state.value?.input ?? '',
-  set: (v) => engine.setInput(v),
+const lines = computed(() => {
+  if (!state.value) return []
+  return [...state.value.headers, ...state.value.output]
 })
 
-// ─── Scroll to bottom on output change ───────────────────────────────────────
-
-const scrollEl = ref(null)
-watch(output, async () => {
-  await nextTick()
-  if (scrollEl.value) {
-    scrollEl.value.scrollTop = scrollEl.value.scrollHeight
-  }
+const ghostText = computed(() => {
+  if (!state.value?.suggestion) return ''
+  return `${' '.repeat(state.value.input.length)}${state.value.suggestion}`
 })
 
-// ─── Key handler ─────────────────────────────────────────────────────────────
+const positionClass = computed(() =>
+  props.position ? ['bridge-overlay--positioned', `bridge-position--${props.position}`] : []
+)
 
-const onKey = async (e) => {
-  if (!props.open) return
+const styleVars = computed(() =>
+  bridgeStyleVars({
+    theme: props.theme,
+    themePreset: props.themePreset,
+    width: props.width,
+    zIndex: props.zIndex,
+    caretColor: props.caretColor,
+    transparency: props.transparency,
+    position: props.position,
+  })
+)
 
-  if (e.key === 'Escape') {
-    emit('update:open', false)
-    return
-  }
+function close() {
+  emit('update:open', false)
+  emit('close')
+}
 
-  if (e.key === 'Enter') {
-    const cmd = engine.input
-    engine.setInput('')
-    await engine.run(cmd)
-    return
-  }
-
-  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-    e.preventDefault()
-    engine.navigateHistory(e.key === 'ArrowUp' ? 'up' : 'down')
-    return
-  }
-
-  if (e.key === 'Tab') {
-    e.preventDefault()
-    engine.autocomplete()
-  }
+function updateEngine() {
+  engine.setOptions({
+    name: props.name,
+    commands: props.commands,
+    colors: props.colors,
+    prompt: props.prompt,
+    welcome: props.welcome,
+    showWelcome: props.showWelcome,
+    maxHistory: props.maxHistory,
+    maxOutput: props.maxOutput,
+  })
 }
 
 watch(
-  () => props.open,
-  (v) => {
-    if (typeof window === 'undefined') return
-
-    if (v) {
-      window.addEventListener('keydown', onKey)
-      engine._boot()
-    } else {
-      window.removeEventListener('keydown', onKey)
-    }
-  },
-  { immediate: true }
+  () => [
+    props.name,
+    props.commands,
+    props.colors,
+    props.prompt,
+    props.welcome,
+    props.showWelcome,
+    props.maxHistory,
+    props.maxOutput,
+  ],
+  updateEngine,
+  { immediate: true, deep: true }
 )
 
 watch(
   () => props.open,
   async (open) => {
+    isReady.value = false
+
     if (!open) {
+      if (revealFrame) cancelAnimationFrame(revealFrame)
+      if (revealInnerFrame) cancelAnimationFrame(revealInnerFrame)
+      if (focusFrame) cancelAnimationFrame(focusFrame)
       destroyFreedomWindow()
       return
     }
 
+    engine.boot()
     await nextTick()
-
-    if (!root.value || windowInstance) return
-
-    windowInstance = freedom.window(root.value, {
-      dragHandle: '.bridge-titlebar',
-      bounds: 'viewport',
-      minWidth: 280,
-      minHeight: 180,
-    })
+    revealWhenStable()
   },
   { immediate: true }
 )
 
-onBeforeUnmount(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('keydown', onKey)
+watch(
+  () => props.draggable,
+  async () => {
+    isReady.value = false
+    destroyFreedomWindow()
+    if (!props.open) return
+    await nextTick()
+    revealWhenStable()
   }
+)
+
+watch(
+  state,
+  async () => {
+    await nextTick()
+    if (outputRef.value) {
+      outputRef.value.scrollTop = outputRef.value.scrollHeight
+    }
+  },
+  { deep: true }
+)
+
+async function onKeyDown(event: KeyboardEvent) {
+  if (!props.open) return
+
+  if (event.key === 'Escape') {
+    close()
+    return
+  }
+
+  if (event.key === 'Enter') {
+    event.preventDefault()
+    const command = engine.input
+    engine.setInput('')
+    await engine.run(command)
+    return
+  }
+
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    event.preventDefault()
+    engine.navigateHistory(event.key === 'ArrowUp' ? 'up' : 'down')
+    return
+  }
+
+  if (event.key === 'Tab') {
+    event.preventDefault()
+    engine.autocomplete()
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', onKeyDown)
+}
+
+onBeforeUnmount(() => {
+  if (revealFrame) cancelAnimationFrame(revealFrame)
+  if (revealInnerFrame) cancelAnimationFrame(revealInnerFrame)
+  if (focusFrame) cancelAnimationFrame(focusFrame)
   destroyFreedomWindow()
+
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('keydown', onKeyDown)
+  }
 })
-
-// ─── Theme ────────────────────────────────────────────────────────────────────
-
-const themeVars = computed(() => ({
-  '--bridge-bg': props.theme.bg ?? 'rgba(0,0,0,0.75)',
-  '--bridge-border': props.theme.border ?? 'rgba(255,255,255,0.1)',
-  '--bridge-prompt': props.theme.prompt ?? '#4ade80',
-  '--bridge-font': props.theme.font ?? "'JetBrains Mono', 'Fira Code', monospace",
-}))
 </script>
 
 <template>
-  <Teleport to="body"  >
-    <Transition name="bridge-fade">
+  <Teleport to="body">
+    <div
+      v-if="open && state"
+      :class="['bridge-overlay', positionClass, overlay && 'bridge-overlay--visible', isReady && 'bridge-overlay--ready']"
+      :style="styleVars"
+      @click.self="autoClose && close()"
+    >
       <div
-        v-if="open"
-        class="bridge-overlay"  
-   
+        ref="win"
+        class="bridge-terminal"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="ariaLabel ?? `${name} terminal`"
       >
-        <div class="bridge-terminal" :style="themeVars" ref="root" >
-
-          <!-- ── Title bar ── -->
+        <slot name="titlebar" :state="state" :engine="engine" :close="close">
           <div class="bridge-titlebar">
             <div class="bridge-dots">
-              <button
-                class="bridge-dot dot-red"
-                @pointerdown.stop
-                @click="$emit('update:open', false)"
-                title="Close"
-              />
-              <span class="bridge-dot dot-yellow" />
-              <span class="bridge-dot dot-green" />
+              <slot name="controls" :state="state" :engine="engine" :close="close">
+                <button
+                  class="bridge-dot bridge-dot--close"
+                  type="button"
+                  aria-label="Close terminal"
+                  @click="close"
+                />
+                <span class="bridge-dot bridge-dot--minimize" aria-hidden="true" />
+                <span class="bridge-dot bridge-dot--maximize" aria-hidden="true" />
+              </slot>
             </div>
-            <span class="bridge-title">{{ name }} — terminal</span>
-            <span class="bridge-spacer" />
+
+            <span class="bridge-title">{{ name }} terminal</span>
           </div>
+        </slot>
 
-          <!-- ── Output ── -->
-          <div ref="scrollEl" class="bridge-output">
+        <div ref="outputRef" class="bridge-output" role="log" aria-live="polite">
+          <slot
+            name="output"
+            :state="state"
+            :headers="state.headers"
+            :output="state.output"
+            :engine="engine"
+            :close="close"
+          >
+            <template v-for="(line, index) in lines" :key="index">
+              <slot
+                name="line"
+                :line="line"
+                :index="index"
+                :state="state"
+                :engine="engine"
+                :close="close"
+              >
+                <div
+                  v-if="line.spans"
+                  class="bridge-line"
+                  :class="{ 'bridge-line--logo': line.kind === 'logo' }"
+                >
+                  <span
+                    v-for="(span, spanIndex) in line.spans"
+                    :key="spanIndex"
+                    :style="{ color: span.color }"
+                  >{{ span.text }}</span>
+                </div>
 
-            <!-- Logo + welcome (headers) -->
-            <div
-              v-for="(line, i) in headers"
-              :key="`h-${i}`"
-              class="bridge-line"
-            >
-              <template v-if="line.spans">
-                <span
-                  v-for="(c, j) in line.spans"
-                  :key="j"
-                  :style="{ color: c.color }"
-                >{{ c.text }}</span>
-              </template>
-              <span v-else :style="{ color: line.color || '#e5e5e5' }">{{ line.text }}</span>
-            </div>
+                <div
+                  v-else
+                  class="bridge-line"
+                  :style="{ color: line.color || 'var(--bridge-text)' }"
+                >
+                  {{ line.text ?? '' }}
+                </div>
+              </slot>
+            </template>
+          </slot>
+        </div>
 
-            <!-- Command output -->
-            <div
-              v-for="(line, i) in output"
-              :key="`o-${i}`"
-              class="bridge-line"
-            >
-              <template v-if="line.spans">
-                <span
-                  v-for="(c, j) in line.spans"
-                  :key="j"
-                  :style="{ color: c.color }"
-                >{{ c.text }}</span>
-              </template>
-              <span v-else :style="{ color: line.color || '#e5e5e5' }">{{ line.text }}</span>
-            </div>
-
-          </div>
-
-          <!-- ── Input bar ── -->
+        <slot name="inputbar" :state="state" :engine="engine" :close="close">
           <div class="bridge-inputbar">
-            <span class="bridge-prompt">{{ prompt }}</span>
+            <span class="bridge-prompt">{{ state.prompt }}</span>
 
             <div class="bridge-input-wrap">
+              <span class="bridge-ghost" aria-hidden="true">{{ ghostText }}</span>
+
               <input
-                v-model="localInput"
+                ref="inputRef"
                 class="bridge-input"
+                aria-label="Terminal command"
                 autocomplete="off"
                 spellcheck="false"
-                autofocus
-                @keydown.enter.prevent
+                :value="state.input"
+                @input="engine.setInput(($event.target as HTMLInputElement).value)"
               />
-              <!-- Ghost autocomplete -->
-              <span v-if="suggestion" class="bridge-ghost">
-                <span class="bridge-ghost-typed">{{ localInput }}</span>{{ suggestion }}
-              </span>
             </div>
           </div>
-
-        </div>
+        </slot>
       </div>
-    </Transition>
+    </div>
   </Teleport>
 </template>
-
-<style scoped>
-/* ── Layout ── */
-.bridge-overlay {
-  position: fixed;
-  inset: 0;
-  /* z-index: 9999; */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* background: rgba(0, 0, 0, 0.45); */
-  /* backdrop-filter: blur(4px); */
-}
-
-.bridge-terminal {
-  position: relative;
-  width: 92%;
-  /* max-width: 56rem; */
-  height: 36vh;
-  min-height: 280px;
-  display: flex;
-  flex-direction: column;
-  border-radius: 1rem;
-  overflow: hidden;
-  border: 1px solid var(--bridge-border);
-  background: var(--bridge-bg);
-  backdrop-filter: blur(24px);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.8);
-  font-family: var(--bridge-font);
-}
-
-/* ── Title bar ── */
-.bridge-titlebar {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1rem;
-  border-bottom: 1px solid var(--bridge-border);
-  flex-shrink: 0;
-}
-
-.bridge-dots { display: flex; gap: 6px; }
-
-.bridge-dot {
-  display: block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: none;
-  cursor: default;
-}
-
-.dot-red    { background: rgba(239,68,68,.8);  cursor: pointer; }
-.dot-yellow { background: rgba(234,179,8,.8); }
-.dot-green  { background: rgba(74,222,128,.8); }
-
-.bridge-title {
-  margin-left: 0.5rem;
-  font-size: 0.7rem;
-  color: rgba(255,255,255,.35);
-}
-
-.bridge-spacer { flex: 1; }
-
-/* ── Output ── */
-.bridge-output {
-  flex: 1;
-  overflow-y: auto;
-  padding: 1.25rem 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,.15) transparent;
-}
-
-.bridge-output::-webkit-scrollbar { width: 3px; }
-.bridge-output::-webkit-scrollbar-track { background: transparent; }
-.bridge-output::-webkit-scrollbar-thumb {
-  background: rgba(255,255,255,.12);
-  border-radius: 999px;
-}
-
-.bridge-line {
-  white-space: pre;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  min-height: 1.3em;
-}
-
-/* ── Input bar ── */
-.bridge-inputbar {
-  height: 52px;
-  display: flex;
-  align-items: center;
-  padding: 0 1.5rem;
-  gap: 0.75rem;
-  border-top: 1px solid var(--bridge-border);
-  flex-shrink: 0;
-}
-
-.bridge-prompt {
-  color: var(--bridge-prompt);
-  font-size: 0.8125rem;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.bridge-input-wrap {
-  position: relative;
-  flex: 1;
-  display: flex;
-  align-items: center;
-}
-
-.bridge-input {
-  width: 100%;
-  background: transparent;
-  color: #fff;
-  font-family: inherit;
-  font-size: 0.8125rem;
-  border: none;
-  outline: none;
-  caret-color: #8b5cf6;
-}
-
-.bridge-ghost {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 0.8125rem;
-  color: rgba(255,255,255,.25);
-  pointer-events: none;
-  white-space: pre;
-}
-
-.bridge-ghost-typed { color: transparent; }
-
-/* ── Transition ── */
-.bridge-fade-enter-active,
-.bridge-fade-leave-active {
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-.bridge-fade-enter-from,
-.bridge-fade-leave-to {
-  opacity: 0;
-  transform: scale(0.97);
-}
-</style>
