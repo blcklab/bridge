@@ -24,14 +24,14 @@ export type BridgeCommand = {
   aliases?: string[]
   category?: string
   hidden?: boolean
-  action?: (args: string[], cli: BridgeCLI) => BridgeCommandResult
+  action?: (args: string[], cli: BridgeEngine) => BridgeCommandResult
 }
 
 export type BridgeEvent = 'boot' | 'change' | 'command:start' | 'command:end' | 'command:error' | 'write'
 
 export type BridgePlugin = {
   name?: string
-  setup: (cli: BridgeCLI) => void | (() => void)
+  setup: (cli: BridgeEngine) => void | (() => void)
 }
 
 export type BridgeState = {
@@ -44,11 +44,11 @@ export type BridgeState = {
   prompt: string
 }
 
-export type BridgeOptions = {
+export type BridgeEngineOptions = {
   name?: string
   commands?: BridgeCommand[]
   colors?: string[]
-  prompt?: string | ((cli: BridgeCLI) => string)
+  prompt?: string | ((cli: BridgeEngine) => string)
   welcome?: string | BridgeOutputLine | Array<string | BridgeOutputLine>
   showWelcome?: boolean
   maxHistory?: number
@@ -183,7 +183,7 @@ function parseCommand(raw: string) {
   return { name, args }
 }
 
-export class BridgeCLI {
+export class BridgeEngine {
   name: string
   colors: string[]
   input = ''
@@ -195,8 +195,8 @@ export class BridgeCLI {
   commands: BridgeCommand[] = []
 
   private builtins: BridgeCommand[]
-  private promptTemplate: BridgeOptions['prompt']
-  private welcome: BridgeOptions['welcome']
+  private promptTemplate: BridgeEngineOptions['prompt']
+  private welcome: BridgeEngineOptions['welcome']
   private showWelcome: boolean
   private maxHistory: number
   private maxOutput: number
@@ -204,7 +204,7 @@ export class BridgeCLI {
   private eventListeners = new Map<BridgeEvent, Set<(payload: unknown) => void>>()
   private cleanups: Array<() => void> = []
 
-  constructor(options: BridgeOptions = {}) {
+  constructor(options: BridgeEngineOptions = {}) {
     this.name = options.name ?? 'bridge'
     this.colors = options.colors ?? DEFAULT_COLORS
     this.promptTemplate = options.prompt
@@ -240,7 +240,7 @@ export class BridgeCLI {
     return () => this.listeners.delete(listener)
   }
 
-  setOptions(options: BridgeOptions = {}) {
+  setOptions(options: BridgeEngineOptions = {}) {
     if (options.name !== undefined) this.name = options.name
     if (options.colors !== undefined) this.colors = options.colors
     if (options.prompt !== undefined) this.promptTemplate = options.prompt

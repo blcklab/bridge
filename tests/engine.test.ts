@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { BridgeCLI } from '../src/core/engine.js'
+import { BridgeEngine } from '../src/core/index.js'
 
-describe('BridgeCLI', () => {
+describe('Bridge', () => {
   it('runs commands', async () => {
-    const cli = new BridgeCLI({
+    const cli = new BridgeEngine({
       showWelcome: false,
       commands: [{ name: 'hello', action: () => 'world' }],
     })
@@ -14,7 +14,7 @@ describe('BridgeCLI', () => {
   })
 
   it('supports aliases', async () => {
-    const cli = new BridgeCLI({
+    const cli = new BridgeEngine({
       showWelcome: false,
       commands: [{ name: 'hello', aliases: ['hi'], action: () => 'ok' }],
     })

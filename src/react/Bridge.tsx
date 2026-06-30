@@ -1,6 +1,6 @@
 import { freedom } from '@blcklab/freedom'
 import React, { CSSProperties, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { BridgeCLI as Engine, type BridgeCommand, type BridgeOutputLine, type BridgeState } from '../core/engine.js'
+import { BridgeEngine as Engine, type BridgeCommand, type BridgeOutputLine, type BridgeState } from '../core/engine.js'
 import { bridgeStyleVars, type BridgeSizeOptions, type BridgeTheme, type BridgeThemePreset } from '../core/theme.js'
 import { injectBridgeStyles } from '../style.js'
 
@@ -23,7 +23,7 @@ export type BridgeReactSlotContext = {
   fullscreen: boolean
 }
 
-export type BridgeCLIProps = BridgeSizeOptions & {
+export type BridgeProps = BridgeSizeOptions & {
   open?: boolean
   onClose?: () => void
   name?: string
@@ -64,7 +64,7 @@ function OutputLine({ line, index, ctx }: { line: BridgeOutputLine; index: numbe
   return <div className="bridge-line" style={{ color: line.color }}>{line.text}</div>
 }
 
-export function BridgeCLI({
+export function Bridge({
   open = false,
   onClose,
   name = 'bridge',
@@ -93,7 +93,7 @@ export function BridgeCLI({
   fullscreenable = true,
   onMinimize,
   onFullscreenChange,
-}: BridgeCLIProps) {
+}: BridgeProps) {
   injectBridgeStyles()
   const [state, setState] = useState<BridgeState | null>(null)
   const [isReady, setIsReady] = useState(false)
@@ -261,5 +261,5 @@ export function BridgeCLI({
   )
 }
 
-export default BridgeCLI
+export default Bridge
 export type { BridgeCommand, BridgeOutputLine, BridgeState }

@@ -1,48 +1,35 @@
 {
   "name": "@blcklab/bridge",
-  "version": "0.2.0",
-  "description": "Framework-agnostic web terminal for Vue, React, and vanilla JavaScript.",
+  "version": "1.0.0",
+  "description": "A clean, framework-friendly terminal bridge for web apps.",
   "type": "module",
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
+  "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
-    },
-    "./core": {
-      "types": "./dist/core/index.d.ts",
-      "import": "./dist/core/index.js",
-      "require": "./dist/core/index.cjs"
-    },
-    "./react": {
-      "types": "./dist/react/index.d.ts",
-      "import": "./dist/react/index.js",
-      "require": "./dist/react/index.cjs"
+      "import": "./dist/index.js"
     },
     "./vue": {
       "types": "./dist/vue/index.d.ts",
-      "import": "./dist/vue/index.js",
-      "require": "./dist/vue/index.cjs"
+      "import": "./dist/vue/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js"
     },
     "./vanilla": {
       "types": "./dist/vanilla/index.d.ts",
-      "import": "./dist/vanilla/index.js",
-      "require": "./dist/vanilla/index.cjs"
+      "import": "./dist/vanilla/index.js"
     },
-    "./themes": {
-      "types": "./dist/core/theme.d.ts",
-      "import": "./dist/core/theme.js",
-      "require": "./dist/core/theme.cjs"
+    "./core": {
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
     },
     "./package.json": "./package.json"
   },
   "files": [
-    "dist",
-    "README.md",
-    "LICENSE"
+    "dist"
   ],
   "sideEffects": false,
   "scripts": {
@@ -50,16 +37,18 @@
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "changeset": "changeset",
+    "release": "npm run build && changeset publish"
   },
   "keywords": [
-    "cli",
     "terminal",
     "web-cli",
+    "command-palette",
+    "bridge",
     "vue",
     "react",
     "vanilla",
-    "command-palette",
     "typescript"
   ],
   "author": "",
@@ -88,7 +77,8 @@
     "tsx": "^4.22.4",
     "typescript": "^6.0.3",
     "vitest": "^4.1.9",
-    "vue": "^3.5.13"
+    "vue": "^3.5.13",
+    "@changesets/cli": "^2.29.7"
   },
   "dependencies": {
     "@blcklab/freedom": "file:../freedom"

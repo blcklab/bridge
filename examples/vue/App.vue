@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { vueBridge as BridgeCLI } from '@blcklab/bridge'
+import Bridge from '@blcklab/bridge/vue'
 
 const open = ref(false)
 const commands = [{ name: 'greet', description: 'Say hello', action: () => 'Hello Vue!' }]
@@ -8,6 +8,6 @@ const commands = [{ name: 'greet', description: 'Say hello', action: () => 'Hell
 
 <template>
   <button @click="open = true">Open Bridge</button>
-  <BridgeCLI v-model:open="open" :commands="commands"
+  <Bridge v-model:open="open" :commands="commands"
     caret-color="#22d3ee" />
 </template>

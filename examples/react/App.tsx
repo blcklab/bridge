@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { reactBridge as BridgeCLI } from '@blcklab/bridge'
+import { Bridge } from '@blcklab/bridge/react'
 
 export function App() {
   const [open, setOpen] = useState(false)
@@ -8,7 +8,7 @@ export function App() {
   return (
     <>
       <button onClick={() => setOpen(true)}>Open Bridge</button>
-      <BridgeCLI open={open} onClose={() => setOpen(false)} commands={commands}
+      <Bridge open={open} onClose={() => setOpen(false)} commands={commands}
         caretColor="#22d3ee" />
     </>
   )

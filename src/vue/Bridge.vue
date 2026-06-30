@@ -2,7 +2,7 @@
 import { freedom } from '@blcklab/freedom'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import {
-  BridgeCLI as Engine,
+  BridgeEngine as Engine,
   type BridgeCommand,
   type BridgeOutputLine,
   type BridgeState,

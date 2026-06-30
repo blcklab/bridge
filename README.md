@@ -1,8 +1,8 @@
 # @blcklab/bridge
 
-Framework-agnostic web terminal for **Vue**, **React**, and **vanilla JavaScript**.
+A clean, framework-friendly terminal bridge for web apps.
 
-Bridge ships as a build-step npm library using `tsup`. Users do not need to import CSS manually because styles are injected automatically.
+Bridge is framework-agnostic at the core and ships separate Vue, React, and vanilla entries so framework code is only loaded when you import that framework entry.
 
 ## Install
 
@@ -10,36 +10,39 @@ Bridge ships as a build-step npm library using `tsup`. Users do not need to impo
 npm install @blcklab/bridge
 ```
 
-`@blcklab/freedom` is a normal dependency, so it installs automatically with Bridge.
+`@blcklab/freedom` is installed automatically because Bridge uses it for draggable window behavior.
 
 ## Imports
 
 ```ts
-import { vueBridge } from '@blcklab/bridge'
-import { reactBridge } from '@blcklab/bridge'
+// Core / vanilla
 import { createBridge } from '@blcklab/bridge'
-```
 
-Optional subpath imports are also available:
+// Vue
+import Bridge from '@blcklab/bridge/vue'
 
-```ts
-import BridgeCLI from '@blcklab/bridge/vue'
-import { BridgeCLI } from '@blcklab/bridge/react'
+// React
+import { Bridge } from '@blcklab/bridge/react'
+
+// Optional explicit entries
 import { createBridge } from '@blcklab/bridge/vanilla'
+import { BridgeEngine } from '@blcklab/bridge/core'
 ```
+
+The root entry does not export Vue or React.
 
 ## Vue
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { vueBridge as BridgeCLI } from '@blcklab/bridge'
+import Bridge from '@blcklab/bridge/vue'
 
 const open = ref(false)
 
 const commands = [
   {
-    name: 'hello',
+    name: 'greet',
     description: 'Say hello',
     action: () => 'Hello from Bridge!',
   },
@@ -47,13 +50,12 @@ const commands = [
 </script>
 
 <template>
-  <button @click="open = true">Open terminal</button>
+  <button @click="open = true">Open Bridge</button>
 
-  <BridgeCLI
+  <Bridge
     v-model:open="open"
-    name="myapp"
     :commands="commands"
-    position="center"
+    theme-preset="aurora"
     width="720px"
   />
 </template>
@@ -63,29 +65,28 @@ const commands = [
 
 ```tsx
 import { useState } from 'react'
-import { reactBridge as BridgeCLI } from '@blcklab/bridge'
+import { Bridge } from '@blcklab/bridge/react'
 
 const commands = [
   {
-    name: 'hello',
+    name: 'greet',
     description: 'Say hello',
     action: () => 'Hello from Bridge!',
   },
 ]
 
-export default function App() {
+export function App() {
   const [open, setOpen] = useState(false)
 
   return (
     <>
-      <button onClick={() => setOpen(true)}>Open terminal</button>
+      <button onClick={() => setOpen(true)}>Open Bridge</button>
 
-      <BridgeCLI
+      <Bridge
         open={open}
         onClose={() => setOpen(false)}
-        name="myapp"
         commands={commands}
-        position="center"
+        themePreset="aurora"
         width="720px"
       />
     </>
@@ -93,70 +94,67 @@ export default function App() {
 }
 ```
 
-## Vanilla JavaScript
+## Vanilla
 
 ```ts
 import { createBridge } from '@blcklab/bridge'
 
-const cli = createBridge({
-  name: 'myapp',
+const bridge = createBridge({
+  hotkey: '`',
   commands: [
     {
-      name: 'hello',
+      name: 'greet',
       description: 'Say hello',
       action: () => 'Hello from Bridge!',
     },
   ],
 })
 
-cli.open()
+bridge.open()
 ```
 
 ## Commands
 
 ```ts
-type BridgeCommand = {
-  name: string
-  description?: string
-  aliases?: string[]
-  action?: (args: string[], cli: BridgeCLI) => string | void | Promise<string | void>
-}
-```
+import type { BridgeCommand } from '@blcklab/bridge'
 
-Example:
-
-```ts
-const commands = [
+const commands: BridgeCommand[] = [
   {
-    name: 'theme',
-    description: 'Toggle theme',
-    aliases: ['dark'],
-    action: () => 'Theme toggled',
+    name: 'deploy',
+    description: 'Deploy the app',
+    aliases: ['ship'],
+    action: async (args, bridge) => {
+      bridge.writeInfo('Deploying...')
+      return 'Done.'
+    },
   },
 ]
 ```
 
-## Props and options
+Built-in commands include `help`, `clear`, `cls`, `reset`, `echo`, and `history`.
 
-| Prop / option | Default | Description |
-| --- | --- | --- |
-| `open` | `false` | Vue/React controlled open state. |
-| `name` | `'bridge'` | Terminal/app name. |
-| `commands` | `[]` | Command list. |
-| `colors` | purple/blue/cyan | ASCII logo gradient colors. |
-| `themePreset` | `'night'` | Theme preset. |
-| `theme` | `{}` | Theme override object. |
-| `width` | `min(92vw, 56rem)` | Terminal width. |
-| `position` | `'center'` | Position preset. |
-| `zIndex` | `50` | Overlay z-index. |
-| `caretColor` | theme caret | Input caret color. |
-| `transparency` | unchanged | Terminal background transparency only. |
-| `overlay` | `false` | Adds dark/blur backdrop when true. |
-| `autoClose` | `false` | Outside click closes when true. |
-| `autoFocus` | `true` | Focus input when opened. |
-| `draggable` | `true` | Uses `@blcklab/freedom` drag behavior. |
-| `minimizable` | `true` | Enables yellow-dot minimize. |
-| `fullscreenable` | `true` | Enables green-dot fullscreen. |
+## Props / options
+
+Vue and React components share the same main API. Vanilla uses the same names as options.
+
+| Name | Type | Default | Description |
+| --- | --- | --- | --- |
+| `open` | `boolean` | `false` | Controlled open state for Vue/React. |
+| `commands` | `BridgeCommand[]` | `[]` | Commands available in the terminal. |
+| `name` | `string` | `'bridge'` | Terminal name and boot logo. |
+| `themePreset` | `BridgeThemePreset` | `'night'` | Theme preset. |
+| `theme` | `BridgeTheme` | `{}` | Theme overrides. |
+| `width` | `string` | `min(92vw, 56rem)` | Terminal width. |
+| `position` | `BridgePosition` | `'center'` | Position preset. |
+| `zIndex` | `number \| string` | `50` | Overlay z-index. |
+| `overlay` | `boolean` | `false` | Show blur/dark backdrop. |
+| `autoClose` | `boolean` | `false` | Close when clicking outside. |
+| `autoFocus` | `boolean` | `true` | Focus input when opened. |
+| `draggable` | `boolean` | `true` | Enable `@blcklab/freedom` dragging. |
+| `caretColor` | `string` | theme caret | Input caret color. |
+| `transparency` | `number \| string` | unset | Terminal background transparency only. |
+| `minimizable` | `boolean` | `true` | Enable yellow-dot minimize. |
+| `fullscreenable` | `boolean` | `true` | Enable green-dot fullscreen. |
 
 ## Position presets
 
@@ -173,181 +171,88 @@ const commands = [
 'bottom-right'
 ```
 
-Default is `center` because it is the safest visible position for a terminal/command-palette UI.
+Example:
 
 ```vue
-<BridgeCLI v-model:open="open" position="bottom-right" />
-```
-
-## Overlay and outside click
-
-No overlay by default:
-
-```vue
-<BridgeCLI v-model:open="open" />
-```
-
-Enable blur/dark backdrop and outside-click close:
-
-```vue
-<BridgeCLI v-model:open="open" overlay auto-close />
-```
-
-## Transparency
-
-`transparency` only affects the terminal background, not text or input readability.
-
-```vue
-<BridgeCLI v-model:open="open" :transparency="0.72" />
-```
-
-```ts
-createBridge({ transparency: 0.72 })
-```
-
-## Caret color
-
-```vue
-<BridgeCLI v-model:open="open" caret-color="#22d3ee" />
-```
-
-```tsx
-<BridgeCLI open={open} onClose={() => setOpen(false)} caretColor="#22d3ee" />
+<Bridge v-model:open="open" position="bottom-right" />
 ```
 
 ## Window controls
 
-Bridge includes Apple-style titlebar dots:
+Red closes and resets state on the next open.
 
-- **Red** closes the terminal. On the next open, the terminal boots fresh.
-- **Yellow** minimizes the terminal. It hides the terminal without resetting current CLI state.
-- **Green** toggles fullscreen.
+Yellow minimizes and preserves state.
 
-Vue events:
+Green toggles fullscreen.
 
-```vue
-<BridgeCLI
-  v-model:open="open"
-  @minimize="console.log('minimized')"
-  @fullscreen-change="value => console.log(value)"
-/>
-```
-
-React callbacks:
-
-```tsx
-<BridgeCLI
-  open={open}
-  onClose={() => setOpen(false)}
-  onMinimize={() => console.log('minimized')}
-  onFullscreenChange={(value) => console.log(value)}
-/>
-```
-
-Vanilla methods:
-
-```ts
-const cli = createBridge()
-
-cli.minimize()
-cli.toggleFullscreen()
-```
-
-## Engine API
-
-```ts
-cli.engine.write('Hello')
-cli.engine.writeSuccess('Done')
-cli.engine.writeError('Failed')
-cli.engine.writeInfo('Loading...')
-await cli.engine.run('help')
-```
-
-
-## Glass themes
-
-Bridge includes the original presets plus extra glass presets. No CSS import is needed; styles are injected automatically.
-
-```vue
-<BridgeCLI v-model:open="open" theme-preset="aurora" />
-<BridgeCLI v-model:open="open" theme-preset="frost" :transparency="0.72" />
-```
-
-```tsx
-<BridgeCLI open={open} onClose={() => setOpen(false)} themePreset="ocean-glass" />
-```
-
-```ts
-createBridge({
-  themePreset: 'violet-glass',
-  transparency: 0.72,
-})
-```
+## Themes
 
 Available presets:
 
-- `night`
-- `light`
-- `cobalt`
-- `carbon`
-- `glass`
-- `frost`
-- `aurora`
-- `obsidian`
-- `rose-glass`
-- `emerald-glass`
-- `sunset-glass`
-- `ocean-glass`
-- `violet-glass`
-
-For custom glass styling, pass a `theme` object:
-
 ```ts
-const theme = {
-  bg: 'rgba(15, 23, 42, 0.58)',
-  border: 'rgba(255, 255, 255, 0.22)',
-  terminalBlur: '34px',
-  terminalSaturation: '180%',
-  glow: 'radial-gradient(circle at 20% 0%, rgba(125,211,252,.18), transparent 36%)',
-}
+'night'
+'light'
+'cobalt'
+'carbon'
+'glass'
+'frost'
+'aurora'
+'obsidian'
+'rose-glass'
+'emerald-glass'
+'sunset-glass'
+'ocean-glass'
+'violet-glass'
 ```
 
-## Build and publish
+Example:
+
+```tsx
+<Bridge open={open} onClose={() => setOpen(false)} themePreset="ocean-glass" transparency={0.72} />
+```
+
+## Core engine
+
+```ts
+import { BridgeEngine } from '@blcklab/bridge/core'
+
+const engine = new BridgeEngine({
+  showWelcome: false,
+  commands: [{ name: 'hello', action: () => 'world' }],
+})
+
+await engine.run('hello')
+```
+
+## Public names
+
+```ts
+Bridge
+BridgeProps
+BridgeCommand
+BridgeTheme
+BridgeInstance
+BridgeEngine
+createBridge()
+```
+
+## Build
 
 ```bash
 npm install
 npm run build
+```
+
+The package publishes only `dist`.
+
+```bash
 npm publish --access public
 ```
 
-The package publishes only built output:
+## Tree-shaking design
 
-```json
-{
-  "files": ["dist", "README.md", "LICENSE"]
-}
-```
-
-## Recommended package structure
-
-```txt
-src/
-  core/
-  vue/
-  react/
-  vanilla/
-  index.ts
-  style.ts
-package.json
-tsconfig.json
-tsup.config.ts
-README.md
-LICENSE
-```
-
-`dist/` is generated by `npm run build` and should not be edited manually.
-
-
-## Window controls note
-
-The green dot toggles fullscreen immediately. Fullscreen CSS uses fixed inset sizing so it works even when `@blcklab/freedom` has applied inline drag positioning. The yellow dot minimizes without resetting CLI state.
+- Root entry exports only core and vanilla.
+- Vue is only loaded from `@blcklab/bridge/vue`.
+- React is only loaded from `@blcklab/bridge/react`.
+- Shared logic lives in `src/core`.
+- DOM mounting logic lives in `src/vanilla`.
