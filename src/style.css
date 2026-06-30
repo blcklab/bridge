@@ -74,6 +74,7 @@
 }
 
 .bridge-terminal {
+  box-sizing: border-box;
   width: var(--bridge-width, min(92vw, 56rem));
   height: 36rem;
   max-height: 80vh;
@@ -84,8 +85,12 @@
   border-radius: var(--bridge-radius, 1rem);
   border: 1px solid var(--bridge-border, rgba(255, 255, 255, 0.12));
   background: color-mix(in srgb, var(--bridge-bg, rgba(9, 10, 14, 0.88)) var(--bridge-bg-visibility, 100%), transparent);
+  background-image: var(--bridge-glow, none);
+  background-blend-mode: overlay;
   color: var(--bridge-text, #e5e7eb);
   box-shadow: var(--bridge-shadow, 0 24px 80px rgba(0, 0, 0, 0.72));
+  backdrop-filter: blur(var(--bridge-terminal-blur, 24px)) saturate(var(--bridge-terminal-saturation, 140%));
+  -webkit-backdrop-filter: blur(var(--bridge-terminal-blur, 24px)) saturate(var(--bridge-terminal-saturation, 140%));
   font-family: var(--bridge-font, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
   animation: bridge-slide-in 150ms ease;
 }
@@ -107,6 +112,7 @@
 }
 
 .bridge-dot {
+  appearance: none;
   width: 0.75rem;
   height: 0.75rem;
   display: inline-flex;
@@ -118,8 +124,18 @@
 }
 
 .bridge-dot--close { background: #ff5f57; cursor: pointer; }
-.bridge-dot--minimize { background: #ffbd2e; }
-.bridge-dot--maximize { background: #28c840; }
+.bridge-dot--minimize { background: #ffbd2e; cursor: pointer; }
+.bridge-dot--maximize { background: #28c840; cursor: pointer; }
+
+.bridge-terminal--fullscreen {
+  position: fixed !important;
+  inset: 1rem !important;
+  width: auto !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  transform: none !important;
+}
 
 .bridge-title {
   color: var(--bridge-muted, rgba(229, 231, 235, 0.45));
@@ -240,6 +256,13 @@
     width: min(100%, var(--bridge-width, 100%));
     height: min(36rem, calc(100dvh - 1.5rem));
     min-height: 240px;
+  }
+
+  .bridge-terminal--fullscreen {
+    inset: 0.75rem !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
   }
 
   .bridge-position--left,

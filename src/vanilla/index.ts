@@ -18,7 +18,10 @@ export type BridgeVanillaSlotContext = {
   engine: Engine
   open: () => void
   close: () => void
+  minimize: () => void
   toggle: () => void
+  toggleFullscreen: () => void
+  fullscreen: boolean
 }
 
 export type CreateBridgeOptions = BridgeSizeOptions & {
@@ -40,6 +43,10 @@ export type CreateBridgeOptions = BridgeSizeOptions & {
   autoClose?: boolean
   overlay?: boolean
   autoFocus?: boolean
+  minimizable?: boolean
+  fullscreenable?: boolean
+  onMinimize?: () => void
+  onFullscreenChange?: (fullscreen: boolean) => void
 }
 
 function toNode(value: Node | string | null | undefined) {
@@ -98,9 +105,15 @@ export function createBridge(options: CreateBridgeOptions = {}) {
     autoClose = false,
     overlay: showOverlay = false,
     autoFocus = true,
+    minimizable = true,
+    fullscreenable = true,
+    onMinimize,
+    onFullscreenChange,
   } = options
 
   let isOpen = false
+  let isFullscreen = false
+  let wasMinimized = false
   let freedomWindow: FreedomWindow = null
   let state = null as ReturnType<Engine['getState']> | null
 
@@ -146,7 +159,7 @@ export function createBridge(options: CreateBridgeOptions = {}) {
   }
 
   function context(): BridgeVanillaSlotContext {
-    return { state: state ?? engine.getState(), engine, open, close, toggle }
+    return { state: state ?? engine.getState(), engine, open, close, minimize, toggle, toggleFullscreen, fullscreen: isFullscreen }
   }
 
   function buildChrome() {
@@ -165,11 +178,17 @@ export function createBridge(options: CreateBridgeOptions = {}) {
         closeButton.type = 'button'
         closeButton.setAttribute('aria-label', 'Close terminal')
         closeButton.addEventListener('click', close)
-        const minimize = document.createElement('span')
-        minimize.className = 'bridge-dot bridge-dot--minimize'
-        const maximize = document.createElement('span')
-        maximize.className = 'bridge-dot bridge-dot--maximize'
-        dots.append(closeButton, minimize, maximize)
+        const minimizeButton = document.createElement('button')
+        minimizeButton.className = 'bridge-dot bridge-dot--minimize'
+        minimizeButton.type = 'button'
+        minimizeButton.setAttribute('aria-label', 'Minimize terminal')
+        minimizeButton.addEventListener('click', minimize)
+        const maximizeButton = document.createElement('button')
+        maximizeButton.className = 'bridge-dot bridge-dot--maximize'
+        maximizeButton.type = 'button'
+        maximizeButton.setAttribute('aria-label', 'Enter fullscreen')
+        maximizeButton.addEventListener('click', toggleFullscreen)
+        dots.append(closeButton, minimizeButton, maximizeButton)
       }
       const title = document.createElement('span')
       title.className = 'bridge-title'
@@ -246,7 +265,11 @@ export function createBridge(options: CreateBridgeOptions = {}) {
     isOpen = true
     overlay.classList.remove('bridge-overlay--ready')
     overlay.style.display = position ? 'flex' : 'block'
-    engine.boot()
+    if (wasMinimized) {
+      wasMinimized = false
+    } else {
+      engine.boot()
+    }
 
     requestAnimationFrame(() => {
       mountFreedomWindow()
@@ -258,12 +281,38 @@ export function createBridge(options: CreateBridgeOptions = {}) {
     })
   }
 
-  function close() {
-    if (!isOpen) return
+  function hideTerminal() {
     isOpen = false
     overlay.classList.remove('bridge-overlay--ready')
     destroyFreedomWindow()
     overlay.style.display = 'none'
+  }
+
+  function close() {
+    if (!isOpen) return
+    wasMinimized = false
+    setFullscreen(false)
+    hideTerminal()
+  }
+
+  function minimize() {
+    if (!isOpen || !minimizable) return
+    wasMinimized = true
+    onMinimize?.()
+    hideTerminal()
+  }
+
+  function setFullscreen(value: boolean) {
+    if (!fullscreenable && value) return
+    isFullscreen = value
+    terminal.classList.toggle('bridge-terminal--fullscreen', isFullscreen)
+    onFullscreenChange?.(isFullscreen)
+  }
+
+  function toggleFullscreen() {
+    if (!fullscreenable) return
+    setFullscreen(!isFullscreen)
+    if (autoFocus) requestAnimationFrame(() => input.focus({ preventScroll: true }))
   }
 
   function toggle() {
@@ -277,7 +326,7 @@ export function createBridge(options: CreateBridgeOptions = {}) {
     ;(engine as unknown as { destroy?: () => void }).destroy?.()
   }
 
-  return { engine, element: overlay, open, close, toggle, destroy }
+  return { engine, element: overlay, open, close, minimize, toggle, toggleFullscreen, destroy }
 }
 
 export type { BridgeCommand, BridgeOutputLine }

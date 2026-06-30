@@ -1,4 +1,18 @@
-export type BridgeThemePreset = 'night' | 'light' | 'cobalt' | 'carbon' | (string & {})
+export type BridgeThemePreset =
+  | 'night'
+  | 'light'
+  | 'cobalt'
+  | 'carbon'
+  | 'glass'
+  | 'frost'
+  | 'aurora'
+  | 'obsidian'
+  | 'rose-glass'
+  | 'emerald-glass'
+  | 'sunset-glass'
+  | 'ocean-glass'
+  | 'violet-glass'
+  | (string & {})
 
 export type BridgePosition =
   | 'center'
@@ -25,6 +39,9 @@ export type BridgeTheme = {
   shadow?: string
   radius?: string
   font?: string
+  terminalBlur?: string
+  terminalSaturation?: string
+  glow?: string
 }
 
 export type BridgeSizeOptions = {
@@ -34,6 +51,9 @@ export type BridgeSizeOptions = {
   transparency?: number | string
   position?: BridgePosition
 }
+
+const monoFont =
+  "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
 
 export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
   night: {
@@ -48,7 +68,10 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     caret: '#8b5cf6',
     shadow: '0 24px 80px rgba(0, 0, 0, 0.72)',
     radius: '1rem',
-    font: "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    font: monoFont,
+    terminalBlur: '24px',
+    terminalSaturation: '140%',
+    glow: 'none',
   },
   light: {
     overlay: 'rgba(15, 23, 42, 0.18)',
@@ -62,7 +85,10 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     caret: '#2563eb',
     shadow: '0 24px 70px rgba(15, 23, 42, 0.2)',
     radius: '1rem',
-    font: "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    font: monoFont,
+    terminalBlur: '22px',
+    terminalSaturation: '130%',
+    glow: 'none',
   },
   cobalt: {
     overlay: 'rgba(2, 6, 23, 0.5)',
@@ -76,7 +102,10 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     caret: '#facc15',
     shadow: '0 24px 80px rgba(2, 6, 23, 0.65)',
     radius: '1rem',
-    font: "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    font: monoFont,
+    terminalBlur: '24px',
+    terminalSaturation: '145%',
+    glow: 'none',
   },
   carbon: {
     overlay: 'rgba(17, 24, 39, 0.42)',
@@ -90,7 +119,165 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     caret: '#f97316',
     shadow: '0 24px 80px rgba(0, 0, 0, 0.6)',
     radius: '1rem',
-    font: "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+    font: monoFont,
+    terminalBlur: '24px',
+    terminalSaturation: '140%',
+    glow: 'none',
+  },
+
+  // Glass presets
+  glass: {
+    overlay: 'rgba(2, 6, 23, 0.18)',
+    overlayBlur: '8px',
+    bg: 'rgba(15, 23, 42, 0.62)',
+    border: 'rgba(255, 255, 255, 0.22)',
+    text: '#f8fafc',
+    muted: 'rgba(248, 250, 252, 0.56)',
+    prompt: '#a7f3d0',
+    accent: '#93c5fd',
+    caret: '#93c5fd',
+    shadow: '0 28px 90px rgba(2, 6, 23, 0.42)',
+    radius: '1.15rem',
+    font: monoFont,
+    terminalBlur: '30px',
+    terminalSaturation: '170%',
+    glow: 'linear-gradient(135deg, rgba(255,255,255,0.12), transparent 36%, rgba(147,197,253,0.08))',
+  },
+  frost: {
+    overlay: 'rgba(15, 23, 42, 0.1)',
+    overlayBlur: '10px',
+    bg: 'rgba(241, 245, 249, 0.68)',
+    border: 'rgba(255, 255, 255, 0.65)',
+    text: '#0f172a',
+    muted: 'rgba(15, 23, 42, 0.55)',
+    prompt: '#0f766e',
+    accent: '#0284c7',
+    caret: '#0284c7',
+    shadow: '0 28px 90px rgba(15, 23, 42, 0.2)',
+    radius: '1.2rem',
+    font: monoFont,
+    terminalBlur: '34px',
+    terminalSaturation: '180%',
+    glow: 'linear-gradient(135deg, rgba(255,255,255,0.42), transparent 42%, rgba(186,230,253,0.28))',
+  },
+  aurora: {
+    overlay: 'rgba(2, 6, 23, 0.32)',
+    overlayBlur: '10px',
+    bg: 'rgba(8, 13, 28, 0.68)',
+    border: 'rgba(125, 211, 252, 0.28)',
+    text: '#ecfeff',
+    muted: 'rgba(236, 254, 255, 0.52)',
+    prompt: '#5eead4',
+    accent: '#c084fc',
+    caret: '#5eead4',
+    shadow: '0 30px 100px rgba(20, 184, 166, 0.18), 0 20px 80px rgba(2, 6, 23, 0.62)',
+    radius: '1.25rem',
+    font: monoFont,
+    terminalBlur: '32px',
+    terminalSaturation: '190%',
+    glow: 'radial-gradient(circle at 16% 0%, rgba(45,212,191,0.24), transparent 30%), radial-gradient(circle at 84% 20%, rgba(192,132,252,0.2), transparent 28%)',
+  },
+  obsidian: {
+    overlay: 'rgba(0, 0, 0, 0.3)',
+    overlayBlur: '8px',
+    bg: 'rgba(3, 7, 18, 0.74)',
+    border: 'rgba(148, 163, 184, 0.2)',
+    text: '#f8fafc',
+    muted: 'rgba(248, 250, 252, 0.46)',
+    prompt: '#818cf8',
+    accent: '#f472b6',
+    caret: '#f472b6',
+    shadow: '0 28px 100px rgba(0, 0, 0, 0.75)',
+    radius: '1.1rem',
+    font: monoFont,
+    terminalBlur: '26px',
+    terminalSaturation: '155%',
+    glow: 'linear-gradient(145deg, rgba(148,163,184,0.08), transparent 40%, rgba(244,114,182,0.08))',
+  },
+  'rose-glass': {
+    overlay: 'rgba(80, 7, 36, 0.18)',
+    overlayBlur: '10px',
+    bg: 'rgba(76, 5, 35, 0.62)',
+    border: 'rgba(251, 207, 232, 0.28)',
+    text: '#fff1f2',
+    muted: 'rgba(255, 241, 242, 0.55)',
+    prompt: '#f9a8d4',
+    accent: '#fb7185',
+    caret: '#fb7185',
+    shadow: '0 28px 90px rgba(80, 7, 36, 0.42)',
+    radius: '1.2rem',
+    font: monoFont,
+    terminalBlur: '32px',
+    terminalSaturation: '180%',
+    glow: 'radial-gradient(circle at 12% 0%, rgba(251,207,232,0.24), transparent 34%), linear-gradient(145deg, rgba(255,255,255,0.08), transparent 48%)',
+  },
+  'emerald-glass': {
+    overlay: 'rgba(2, 44, 34, 0.18)',
+    overlayBlur: '10px',
+    bg: 'rgba(6, 78, 59, 0.6)',
+    border: 'rgba(167, 243, 208, 0.28)',
+    text: '#ecfdf5',
+    muted: 'rgba(236, 253, 245, 0.55)',
+    prompt: '#6ee7b7',
+    accent: '#22d3ee',
+    caret: '#6ee7b7',
+    shadow: '0 28px 90px rgba(6, 78, 59, 0.36)',
+    radius: '1.2rem',
+    font: monoFont,
+    terminalBlur: '32px',
+    terminalSaturation: '185%',
+    glow: 'radial-gradient(circle at 14% 4%, rgba(110,231,183,0.22), transparent 34%), radial-gradient(circle at 86% 10%, rgba(34,211,238,0.14), transparent 30%)',
+  },
+  'sunset-glass': {
+    overlay: 'rgba(67, 20, 7, 0.2)',
+    overlayBlur: '10px',
+    bg: 'rgba(67, 20, 7, 0.62)',
+    border: 'rgba(253, 186, 116, 0.3)',
+    text: '#fff7ed',
+    muted: 'rgba(255, 247, 237, 0.55)',
+    prompt: '#fdba74',
+    accent: '#f472b6',
+    caret: '#fdba74',
+    shadow: '0 28px 90px rgba(124, 45, 18, 0.36)',
+    radius: '1.2rem',
+    font: monoFont,
+    terminalBlur: '32px',
+    terminalSaturation: '180%',
+    glow: 'radial-gradient(circle at 14% 0%, rgba(251,146,60,0.24), transparent 34%), radial-gradient(circle at 86% 20%, rgba(244,114,182,0.18), transparent 32%)',
+  },
+  'ocean-glass': {
+    overlay: 'rgba(8, 47, 73, 0.18)',
+    overlayBlur: '10px',
+    bg: 'rgba(8, 47, 73, 0.62)',
+    border: 'rgba(186, 230, 253, 0.28)',
+    text: '#f0f9ff',
+    muted: 'rgba(240, 249, 255, 0.55)',
+    prompt: '#7dd3fc',
+    accent: '#2dd4bf',
+    caret: '#7dd3fc',
+    shadow: '0 28px 90px rgba(8, 47, 73, 0.38)',
+    radius: '1.2rem',
+    font: monoFont,
+    terminalBlur: '32px',
+    terminalSaturation: '185%',
+    glow: 'radial-gradient(circle at 16% 0%, rgba(125,211,252,0.24), transparent 34%), radial-gradient(circle at 82% 20%, rgba(45,212,191,0.16), transparent 32%)',
+  },
+  'violet-glass': {
+    overlay: 'rgba(46, 16, 101, 0.2)',
+    overlayBlur: '10px',
+    bg: 'rgba(46, 16, 101, 0.62)',
+    border: 'rgba(221, 214, 254, 0.3)',
+    text: '#faf5ff',
+    muted: 'rgba(250, 245, 255, 0.55)',
+    prompt: '#c4b5fd',
+    accent: '#22d3ee',
+    caret: '#c4b5fd',
+    shadow: '0 28px 90px rgba(46, 16, 101, 0.4)',
+    radius: '1.2rem',
+    font: monoFont,
+    terminalBlur: '34px',
+    terminalSaturation: '190%',
+    glow: 'radial-gradient(circle at 14% 0%, rgba(196,181,253,0.26), transparent 34%), radial-gradient(circle at 86% 18%, rgba(34,211,238,0.14), transparent 32%)',
   },
 }
 
@@ -116,6 +303,9 @@ export function toCssVars(theme: BridgeTheme = {}, preset: BridgeThemePreset = '
     '--bridge-shadow': resolved.shadow,
     '--bridge-radius': resolved.radius,
     '--bridge-font': resolved.font,
+    '--bridge-terminal-blur': resolved.terminalBlur,
+    '--bridge-terminal-saturation': resolved.terminalSaturation,
+    '--bridge-glow': resolved.glow,
   } satisfies Record<string, string>
 }
 

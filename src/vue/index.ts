@@ -28,6 +28,8 @@ export default defineComponent({
     autoClose: { type: Boolean, default: false },
     overlay: { type: Boolean, default: false },
     autoFocus: { type: Boolean, default: true },
+    minimizable: { type: Boolean, default: true },
+    fullscreenable: { type: Boolean, default: true },
     prompt: { type: [String, Function] as PropType<string | ((cli: Engine) => string)>, default: undefined },
     welcome: { type: [String, Object, Array] as PropType<string | BridgeOutputLine | Array<string | BridgeOutputLine>>, default: undefined },
     showWelcome: { type: Boolean, default: true },
@@ -36,7 +38,7 @@ export default defineComponent({
     ariaLabel: String,
     draggable: { type: Boolean, default: true },
   },
-  emits: ['update:open', 'close'],
+  emits: ['update:open', 'close', 'minimize', 'fullscreen-change'],
   setup(props, { emit, slots, expose }) {
     injectBridgeStyles()
     const state = ref<BridgeState | null>(null)
@@ -44,6 +46,8 @@ export default defineComponent({
     const outputRef = ref<HTMLDivElement | null>(null)
     const terminalRef = ref<HTMLElement | null>(null)
     const isReady = ref(false)
+    const isFullscreen = ref(false)
+    const wasMinimized = ref(false)
     let revealFrame = 0
     let revealInnerFrame = 0
     let focusFrame = 0
@@ -86,8 +90,24 @@ export default defineComponent({
     expose({ engine })
 
     const close = () => {
+      wasMinimized.value = false
+      isFullscreen.value = false
       emit('update:open', false)
       emit('close')
+    }
+
+    const minimize = () => {
+      if (!props.minimizable) return
+      wasMinimized.value = true
+      emit('update:open', false)
+      emit('minimize')
+    }
+
+    const toggleFullscreen = () => {
+      if (!props.fullscreenable) return
+      isFullscreen.value = !isFullscreen.value
+      emit('fullscreen-change', isFullscreen.value)
+      nextTick(() => focusInput())
     }
 
     const updateEngine = () => {
@@ -114,7 +134,11 @@ export default defineComponent({
         destroyFreedomWindow()
         return
       }
-      engine.boot()
+      if (wasMinimized.value) {
+        wasMinimized.value = false
+      } else {
+        engine.boot()
+      }
       await nextTick()
       revealWhenStable()
     }, { immediate: true })
@@ -176,16 +200,16 @@ export default defineComponent({
 
     return () => {
       if (!props.open || !state.value) return null
-      const ctx = { state: state.value, engine, close }
+      const ctx = { state: state.value, engine, close, minimize, toggleFullscreen, fullscreen: isFullscreen.value }
       const lines = [...state.value.headers, ...state.value.output]
 
       return h('div', { class: ['bridge-overlay', positionClass.value, props.overlay && 'bridge-overlay--visible', isReady.value && 'bridge-overlay--ready'], style: styleVars.value, onClick: (event: MouseEvent) => props.autoClose && event.target === event.currentTarget && close() }, [
-        h('div', { ref: terminalRef, class: 'bridge-terminal', role: 'dialog', 'aria-modal': 'true', 'aria-label': props.ariaLabel ?? `${props.name} terminal` }, [
+        h('div', { ref: terminalRef, class: ['bridge-terminal', isFullscreen.value && 'bridge-terminal--fullscreen'], role: 'dialog', 'aria-modal': 'true', 'aria-label': props.ariaLabel ?? `${props.name} terminal` }, [
           slots.titlebar?.(ctx) ?? h('div', { class: 'bridge-titlebar' }, [
             h('div', { class: 'bridge-dots' }, slots.controls?.(ctx) ?? [
               h('button', { class: 'bridge-dot bridge-dot--close', type: 'button', 'aria-label': 'Close terminal', onClick: close }),
-              h('span', { class: 'bridge-dot bridge-dot--minimize', 'aria-hidden': 'true' }),
-              h('span', { class: 'bridge-dot bridge-dot--maximize', 'aria-hidden': 'true' }),
+              h('button', { class: 'bridge-dot bridge-dot--minimize', type: 'button', 'aria-label': 'Minimize terminal', onClick: minimize }),
+              h('button', { class: 'bridge-dot bridge-dot--maximize', type: 'button', 'aria-label': isFullscreen.value ? 'Exit fullscreen' : 'Enter fullscreen', onClick: toggleFullscreen }),
             ]),
             h('span', { class: 'bridge-title' }, `${props.name} terminal`),
           ]),

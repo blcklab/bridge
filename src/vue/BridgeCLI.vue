@@ -35,6 +35,8 @@ const props = withDefaults(
     autoClose?: boolean
     overlay?: boolean
     autoFocus?: boolean
+    minimizable?: boolean
+    fullscreenable?: boolean
     prompt?: string | ((cli: Engine) => string)
     welcome?: BridgeWelcome
     showWelcome?: boolean
@@ -57,12 +59,16 @@ const props = withDefaults(
     autoClose: false,
     overlay: false,
     autoFocus: true,
+    minimizable: true,
+    fullscreenable: true,
   }
 )
 
 const emit = defineEmits<{
   'update:open': [value: boolean]
   close: []
+  minimize: []
+  'fullscreen-change': [value: boolean]
 }>()
 
 const state = ref<BridgeState | null>(null)
@@ -70,6 +76,8 @@ const inputRef = ref<HTMLInputElement | null>(null)
 const outputRef = ref<HTMLDivElement | null>(null)
 const win = ref<HTMLElement | null>(null)
 const isReady = ref(false)
+const isFullscreen = ref(false)
+const wasMinimized = ref(false)
 
 let revealFrame = 0
 let revealInnerFrame = 0
@@ -143,8 +151,24 @@ const styleVars = computed(() =>
 )
 
 function close() {
+  wasMinimized.value = false
+  isFullscreen.value = false
   emit('update:open', false)
   emit('close')
+}
+
+function minimize() {
+  if (!props.minimizable) return
+  wasMinimized.value = true
+  emit('update:open', false)
+  emit('minimize')
+}
+
+function toggleFullscreen() {
+  if (!props.fullscreenable) return
+  isFullscreen.value = !isFullscreen.value
+  emit('fullscreen-change', isFullscreen.value)
+  nextTick(() => focusInput())
 }
 
 function updateEngine() {
@@ -188,7 +212,12 @@ watch(
       return
     }
 
-    engine.boot()
+    if (wasMinimized.value) {
+      wasMinimized.value = false
+    } else {
+      engine.boot()
+    }
+
     await nextTick()
     revealWhenStable()
   },
@@ -272,22 +301,33 @@ onBeforeUnmount(() => {
       <div
         ref="win"
         class="bridge-terminal"
+        :class="{ 'bridge-terminal--fullscreen': isFullscreen }"
         role="dialog"
         aria-modal="true"
         :aria-label="ariaLabel ?? `${name} terminal`"
       >
-        <slot name="titlebar" :state="state" :engine="engine" :close="close">
+        <slot name="titlebar" :state="state" :engine="engine" :close="close" :minimize="minimize" :toggle-fullscreen="toggleFullscreen" :fullscreen="isFullscreen">
           <div class="bridge-titlebar">
             <div class="bridge-dots">
-              <slot name="controls" :state="state" :engine="engine" :close="close">
+              <slot name="controls" :state="state" :engine="engine" :close="close" :minimize="minimize" :toggle-fullscreen="toggleFullscreen" :fullscreen="isFullscreen">
                 <button
                   class="bridge-dot bridge-dot--close"
                   type="button"
                   aria-label="Close terminal"
                   @click="close"
                 />
-                <span class="bridge-dot bridge-dot--minimize" aria-hidden="true" />
-                <span class="bridge-dot bridge-dot--maximize" aria-hidden="true" />
+                <button
+                  class="bridge-dot bridge-dot--minimize"
+                  type="button"
+                  aria-label="Minimize terminal"
+                  @click="minimize"
+                />
+                <button
+                  class="bridge-dot bridge-dot--maximize"
+                  type="button"
+                  :aria-label="isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'"
+                  @click="toggleFullscreen"
+                />
               </slot>
             </div>
 

@@ -18,6 +18,9 @@ export type BridgeReactSlotContext = {
   state: BridgeState
   engine: Engine
   close: () => void
+  minimize: () => void
+  toggleFullscreen: () => void
+  fullscreen: boolean
 }
 
 export type BridgeCLIProps = BridgeSizeOptions & {
@@ -40,6 +43,10 @@ export type BridgeCLIProps = BridgeSizeOptions & {
   autoClose?: boolean
   overlay?: boolean
   autoFocus?: boolean
+  minimizable?: boolean
+  fullscreenable?: boolean
+  onMinimize?: () => void
+  onFullscreenChange?: (fullscreen: boolean) => void
 }
 
 function OutputLine({ line, index, ctx }: { line: BridgeOutputLine; index: number; ctx: BridgeReactSlotContext }) {
@@ -82,10 +89,16 @@ export function BridgeCLI({
   autoClose = false,
   overlay = false,
   autoFocus = true,
+  minimizable = true,
+  fullscreenable = true,
+  onMinimize,
+  onFullscreenChange,
 }: BridgeCLIProps) {
   injectBridgeStyles()
   const [state, setState] = useState<BridgeState | null>(null)
   const [isReady, setIsReady] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const wasMinimizedRef = useRef(false)
   const outputRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
   const terminalRef = useRef<HTMLDivElement | null>(null)
@@ -106,7 +119,12 @@ export function BridgeCLI({
   useEffect(() => {
     setIsReady(false)
     if (!open) return
-    engine.boot()
+
+    if (wasMinimizedRef.current) {
+      wasMinimizedRef.current = false
+    } else {
+      engine.boot()
+    }
   }, [open, engine])
 
   useEffect(() => {
@@ -141,7 +159,28 @@ export function BridgeCLI({
     }
   }, [open, draggable, autoFocus])
 
-  const close = useCallback(() => onClose?.(), [onClose])
+  const close = useCallback(() => {
+    wasMinimizedRef.current = false
+    setIsFullscreen(false)
+    onClose?.()
+  }, [onClose])
+
+  const minimize = useCallback(() => {
+    if (!minimizable) return
+    wasMinimizedRef.current = true
+    onMinimize?.()
+    onClose?.()
+  }, [minimizable, onClose, onMinimize])
+
+  const toggleFullscreen = useCallback(() => {
+    if (!fullscreenable) return
+    setIsFullscreen((current) => {
+      const next = !current
+      onFullscreenChange?.(next)
+      return next
+    })
+    if (autoFocus) requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }))
+  }, [autoFocus, fullscreenable, onFullscreenChange])
 
   const onKeyDown = useCallback(async (event: KeyboardEvent) => {
     if (!open) return
@@ -171,22 +210,22 @@ export function BridgeCLI({
 
   if (!open || !state) return null
 
-  const ctx: BridgeReactSlotContext = { state, engine, close }
+  const ctx: BridgeReactSlotContext = { state, engine, close, minimize, toggleFullscreen, fullscreen: isFullscreen }
   const lines = [...state.headers, ...state.output]
   const style = bridgeStyleVars({ theme, themePreset, width, zIndex, caretColor, transparency, position }) as CSSProperties
   const positionClass = position ? `bridge-overlay--positioned bridge-position--${position}` : ''
 
   return (
     <div className={`bridge-overlay ${positionClass} ${overlay ? 'bridge-overlay--visible' : ''} ${isReady ? 'bridge-overlay--ready' : ''}`} style={style} onClick={(event) => autoClose && event.target === event.currentTarget && close()}>
-      <div ref={terminalRef} className="bridge-terminal" role="dialog" aria-modal="true" aria-label={ariaLabel ?? `${name} terminal`}>
+      <div ref={terminalRef} className={`bridge-terminal ${isFullscreen ? 'bridge-terminal--fullscreen' : ''}`} role="dialog" aria-modal="true" aria-label={ariaLabel ?? `${name} terminal`}>
         {slots.titlebar?.(ctx) ?? (
           <div className="bridge-titlebar">
             <div className="bridge-dots">
               {slots.controls?.(ctx) ?? (
                 <>
                   <button className="bridge-dot bridge-dot--close" type="button" aria-label="Close terminal" onClick={close} />
-                  <span className="bridge-dot bridge-dot--minimize" aria-hidden="true" />
-                  <span className="bridge-dot bridge-dot--maximize" aria-hidden="true" />
+                  <button className="bridge-dot bridge-dot--minimize" type="button" aria-label="Minimize terminal" onClick={minimize} />
+                  <button className="bridge-dot bridge-dot--maximize" type="button" aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} onClick={toggleFullscreen} />
                 </>
               )}
             </div>
