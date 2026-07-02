@@ -17,8 +17,12 @@
 .bridge-overlay--positioned {
   position: fixed;
   inset: 0;
-  display: flex;
-  padding: 1rem;
+  display: block;
+  padding: 0;
+  pointer-events: none;
+}
+
+.bridge-overlay--interactive {
   pointer-events: auto;
 }
 
@@ -27,58 +31,64 @@
   backdrop-filter: blur(var(--bridge-overlay-blur, 4px));
 }
 
-.bridge-position--center,
-.bridge-position--middle {
+.bridge-overlay--layout {
+  display: flex;
+  padding: 1rem;
+  pointer-events: auto;
+}
+
+.bridge-overlay--layout.bridge-position--center,
+.bridge-overlay--layout.bridge-position--middle {
   align-items: center;
   justify-content: center;
 }
 
-.bridge-position--top {
+.bridge-overlay--layout.bridge-position--top {
   align-items: flex-start;
   justify-content: center;
 }
 
-.bridge-position--bottom {
+.bridge-overlay--layout.bridge-position--bottom {
   align-items: flex-end;
   justify-content: center;
 }
 
-.bridge-position--left {
+.bridge-overlay--layout.bridge-position--left {
   align-items: center;
   justify-content: flex-start;
 }
 
-.bridge-position--right {
+.bridge-overlay--layout.bridge-position--right {
   align-items: center;
   justify-content: flex-end;
 }
 
-.bridge-position--top-left {
+.bridge-overlay--layout.bridge-position--top-left {
   align-items: flex-start;
   justify-content: flex-start;
 }
 
-.bridge-position--top-right {
+.bridge-overlay--layout.bridge-position--top-right {
   align-items: flex-start;
   justify-content: flex-end;
 }
 
-.bridge-position--bottom-left {
+.bridge-overlay--layout.bridge-position--bottom-left {
   align-items: flex-end;
   justify-content: flex-start;
 }
 
-.bridge-position--bottom-right {
+.bridge-overlay--layout.bridge-position--bottom-right {
   align-items: flex-end;
   justify-content: flex-end;
 }
 
 .bridge-terminal {
   box-sizing: border-box;
+  position: relative;
   width: var(--bridge-width, min(92vw, 56rem));
-  height: 36rem;
-  max-height: 80vh;
-  min-height: 280px;
+  height: min(36rem, calc(100dvh - 2rem));
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -92,7 +102,14 @@
   backdrop-filter: blur(var(--bridge-terminal-blur, 24px)) saturate(var(--bridge-terminal-saturation, 140%));
   -webkit-backdrop-filter: blur(var(--bridge-terminal-blur, 24px)) saturate(var(--bridge-terminal-saturation, 140%));
   font-family: var(--bridge-font, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
-  animation: bridge-slide-in 150ms ease;
+  pointer-events: auto;
+  animation: bridge-fade-in 150ms ease;
+}
+
+.bridge-terminal--freedom {
+  position: fixed;
+  margin: 0;
+  flex: none;
 }
 
 .bridge-titlebar {
@@ -146,7 +163,9 @@
 .bridge-output {
   flex: 1;
   overflow: auto;
+  overflow-x: hidden;
   padding: 1.25rem 1.5rem;
+  container-type: inline-size;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--bridge-text, #fff) 20%, transparent) transparent;
 }
@@ -167,8 +186,20 @@
 }
 
 .bridge-line--logo {
+  display: block;
+  max-width: 100%;
   white-space: pre;
-  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: clip;
+  font-size: clamp(0.5rem, 1.75cqw, 0.8125rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+@supports not (font-size: 1cqw) {
+  .bridge-line--logo {
+    font-size: clamp(0.5rem, 1.8vw, 0.8125rem);
+  }
 }
 
 .bridge-inputbar {
@@ -248,14 +279,14 @@
 }
 
 @media (max-width: 640px) {
-  .bridge-overlay--positioned {
+  .bridge-overlay--layout {
     padding: 0.75rem;
   }
 
   .bridge-terminal {
     width: min(100%, var(--bridge-width, 100%));
     height: min(36rem, calc(100dvh - 1.5rem));
-    min-height: 240px;
+    min-height: 0;
   }
 
   .bridge-terminal--fullscreen {
@@ -265,17 +296,23 @@
     max-height: none !important;
   }
 
-  .bridge-position--left,
-  .bridge-position--right,
-  .bridge-position--top-left,
-  .bridge-position--top-right,
-  .bridge-position--bottom-left,
-  .bridge-position--bottom-right {
+  .bridge-overlay--layout.bridge-position--left,
+  .bridge-overlay--layout.bridge-position--right,
+  .bridge-overlay--layout.bridge-position--top-left,
+  .bridge-overlay--layout.bridge-position--top-right,
+  .bridge-overlay--layout.bridge-position--bottom-left,
+  .bridge-overlay--layout.bridge-position--bottom-right {
     justify-content: center;
   }
 
   .bridge-output {
     padding: 1rem;
+  }
+
+  .bridge-line--logo {
+    font-size: clamp(0.42rem, 2.25cqw, 0.62rem);
+    line-height: 1.08;
+    letter-spacing: -0.04em;
   }
 
   .bridge-inputbar {

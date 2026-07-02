@@ -1,10 +1,19 @@
 import { freedom } from '@blcklab/freedom'
 import { BridgeEngine as Engine, type BridgeOutputLine } from '../core/engine.js'
-import { bridgeStyleVars } from '../core/theme.js'
+import { bridgeStyleVars, type BridgePosition } from '../core/theme.js'
 import type { BridgeInstance, BridgeVanillaSlotContext, CreateBridgeOptions } from './types.js'
 import { injectBridgeStyles } from '../style.js'
 
-type FreedomWindow = { destroy?: () => void } | null | undefined
+type BridgeWindowPosition = { x: number; y: number }
+type BridgeWindowSize = { width: number; height: number }
+type BridgeWindowGeometry = { position: BridgeWindowPosition; size: BridgeWindowSize }
+type FreedomWindow = {
+  destroy?: () => void
+  getPosition?: () => BridgeWindowPosition
+  getSize?: () => BridgeWindowSize
+  setPosition?: (position: BridgeWindowPosition) => void
+  setSize?: (size: BridgeWindowSize) => void
+} | null | undefined
 
 function toNode(value: Node | string | null | undefined) {
   if (!value) return null
@@ -72,14 +81,22 @@ export function createBridge(options: CreateBridgeOptions = {}): BridgeInstance 
   let isFullscreen = false
   let wasMinimized = false
   let freedomWindow: FreedomWindow = null
+  let savedGeometry: BridgeWindowGeometry | null = null
   let state = null as ReturnType<Engine['getState']> | null
 
   const overlay = document.createElement('div')
-  overlay.className = ['bridge-overlay', position && 'bridge-overlay--positioned', position && `bridge-position--${position}`, showOverlay && 'bridge-overlay--visible'].filter(Boolean).join(' ')
+  overlay.className = [
+    'bridge-overlay',
+    'bridge-overlay--positioned',
+    (showOverlay || autoClose) && 'bridge-overlay--interactive',
+    !draggable && 'bridge-overlay--layout',
+    !draggable && position && `bridge-position--${position}`,
+    showOverlay && 'bridge-overlay--visible',
+  ].filter(Boolean).join(' ')
   overlay.style.display = 'none'
 
   const terminal = document.createElement('div')
-  terminal.className = 'bridge-terminal'
+  terminal.className = ['bridge-terminal', draggable && 'bridge-terminal--freedom'].filter(Boolean).join(' ')
   terminal.setAttribute('role', 'dialog')
   terminal.setAttribute('aria-modal', 'true')
   terminal.setAttribute('aria-label', ariaLabel ?? `${name} terminal`)
@@ -105,12 +122,100 @@ export function createBridge(options: CreateBridgeOptions = {}): BridgeInstance 
 
   const engine = new Engine({ name, commands, colors, prompt, welcome, showWelcome, maxHistory, maxOutput, onChange: render })
 
-  function mountFreedomWindow() {
-    if (!draggable || freedomWindow) return
-    freedomWindow = freedom.window(terminal) as FreedomWindow
+  function getTitlebarHeight() {
+    return terminal.querySelector<HTMLElement>('.bridge-titlebar')?.getBoundingClientRect().height || 44
   }
 
-  function destroyFreedomWindow() {
+  function getViewportGap() {
+    return window.innerWidth <= 640 ? 12 : 16
+  }
+
+  function clamp(value: number, min: number, max: number) {
+    return Math.min(max, Math.max(min, value))
+  }
+
+  function getInitialFreedomSize(): BridgeWindowSize {
+    const gap = getViewportGap()
+    const rect = terminal.getBoundingClientRect()
+    const fallbackWidth = Math.min(896, Math.max(280, window.innerWidth - gap * 2))
+    const fallbackHeight = Math.min(576, Math.max(getTitlebarHeight(), window.innerHeight - gap * 2))
+    const width = rect.width || fallbackWidth
+    const height = rect.height || fallbackHeight
+
+    return {
+      width: Math.round(clamp(width, 260, window.innerWidth - gap * 2)),
+      height: Math.round(clamp(height, getTitlebarHeight(), window.innerHeight - gap * 2)),
+    }
+  }
+
+  function resolveFreedomInitialPosition(size: BridgeWindowSize): BridgeWindowPosition {
+    const preset: BridgePosition = position || 'center'
+
+    const gap = getViewportGap()
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const isMobile = vw <= 640
+    const centerX = (vw - size.width) / 2
+    const centerY = (vh - size.height) / 2
+
+    let x = centerX
+    let y = centerY
+
+    if (preset === 'top') y = gap
+    else if (preset === 'bottom') y = vh - size.height - gap
+    else if (preset === 'left') x = isMobile ? centerX : gap
+    else if (preset === 'right') x = isMobile ? centerX : vw - size.width - gap
+    else if (preset === 'top-left') { x = isMobile ? centerX : gap; y = gap }
+    else if (preset === 'top-right') { x = isMobile ? centerX : vw - size.width - gap; y = gap }
+    else if (preset === 'bottom-left') { x = isMobile ? centerX : gap; y = vh - size.height - gap }
+    else if (preset === 'bottom-right') { x = isMobile ? centerX : vw - size.width - gap; y = vh - size.height - gap }
+
+    return {
+      x: Math.round(clamp(x, gap, Math.max(gap, vw - size.width - gap))),
+      y: Math.round(clamp(y, gap, Math.max(gap, vh - size.height - gap))),
+    }
+  }
+
+  function createFreedomOptions() {
+    const size = getInitialFreedomSize()
+    return {
+      dragHandle: '.bridge-titlebar',
+      positioning: 'fixed' as const,
+      bounds: 'viewport' as const,
+      initialSize: size,
+      initialPosition: savedGeometry ? undefined : resolveFreedomInitialPosition(size),
+      minWidth: 260,
+      minHeight: getTitlebarHeight(),
+    }
+  }
+
+  function saveGeometry() {
+    const position = freedomWindow?.getPosition?.()
+    const size = freedomWindow?.getSize?.()
+    if (!position || !size) return
+    savedGeometry = { position: { ...position }, size: { ...size } }
+  }
+
+  function restoreGeometry() {
+    if (!freedomWindow || !savedGeometry) return
+    freedomWindow.setPosition?.(savedGeometry.position)
+    freedomWindow.setSize?.(savedGeometry.size)
+  }
+
+  function collapseToHeader() {
+    const size = freedomWindow?.getSize?.()
+    if (!size) return
+    freedomWindow?.setSize?.({ width: size.width, height: getTitlebarHeight() })
+  }
+
+  function mountFreedomWindow() {
+    if (!draggable || freedomWindow) return
+    freedomWindow = freedom.window(terminal, createFreedomOptions()) as FreedomWindow
+    restoreGeometry()
+  }
+
+  function destroyFreedomWindow(save = true) {
+    if (save) saveGeometry()
     freedomWindow?.destroy?.()
     freedomWindow = null
   }
@@ -221,7 +326,7 @@ export function createBridge(options: CreateBridgeOptions = {}): BridgeInstance 
     if (isOpen) return
     isOpen = true
     overlay.classList.remove('bridge-overlay--ready')
-    overlay.style.display = position ? 'flex' : 'block'
+    overlay.style.display = 'block'
     if (wasMinimized) {
       wasMinimized = false
     } else {
@@ -238,31 +343,36 @@ export function createBridge(options: CreateBridgeOptions = {}): BridgeInstance 
     })
   }
 
-  function hideTerminal() {
+  function hideTerminal(save = true) {
     isOpen = false
     overlay.classList.remove('bridge-overlay--ready')
-    destroyFreedomWindow()
+    destroyFreedomWindow(save)
     overlay.style.display = 'none'
   }
 
   function close() {
     if (!isOpen) return
     wasMinimized = false
+    saveGeometry()
     setFullscreen(false)
     hideTerminal()
   }
 
   function minimize() {
     if (!isOpen || !minimizable) return
+    saveGeometry()
+    collapseToHeader()
     wasMinimized = true
     onMinimize?.()
-    hideTerminal()
+    hideTerminal(false)
   }
 
   function setFullscreen(value: boolean) {
     if (!fullscreenable && value) return
+    if (value && !isFullscreen) saveGeometry()
     isFullscreen = value
     terminal.classList.toggle('bridge-terminal--fullscreen', isFullscreen)
+    if (!isFullscreen) requestAnimationFrame(() => restoreGeometry())
     onFullscreenChange?.(isFullscreen)
   }
 

@@ -1,8 +1,24 @@
-# @blcklab/bridge
+# Bridge
 
-A clean, framework-friendly terminal bridge for web apps.
+A powerful user tool for modern web applications.
 
-Bridge is framework-agnostic at the core and ships separate Vue, React, and vanilla entries so framework code is only loaded when you import that framework entry.
+
+<p align="left">
+  <img src="https://img.shields.io/npm/v/@blcklab/bridge?style=flat-square" alt="npm version" />
+  <img src="https://img.shields.io/npm/dm/@blcklab/bridge?style=flat-square" alt="downloads" />
+  <img src="https://github.com/blcklab/bridge/actions/workflows/test.yml/badge.svg?style=flat-square" alt="tests" />
+  <img src="https://img.shields.io/github/license/blcklab/bridge?style=flat-square" alt="license" />
+</p>
+
+## Features
+
+- Vue, React, and vanilla JavaScript support
+- Built-in command engine
+- Draggable terminal window
+- Minimize and fullscreen controls
+- Responsive ASCII boot logo
+- Glass theme presets
+- No CSS import required
 
 ## Install
 
@@ -10,12 +26,10 @@ Bridge is framework-agnostic at the core and ships separate Vue, React, and vani
 npm install @blcklab/bridge
 ```
 
-`@blcklab/freedom` is installed automatically because Bridge uses it for draggable window behavior.
-
 ## Imports
 
 ```ts
-// Core / vanilla
+// Vanilla
 import { createBridge } from '@blcklab/bridge'
 
 // Vue
@@ -23,13 +37,7 @@ import Bridge from '@blcklab/bridge/vue'
 
 // React
 import { Bridge } from '@blcklab/bridge/react'
-
-// Optional explicit entries
-import { createBridge } from '@blcklab/bridge/vanilla'
-import { BridgeEngine } from '@blcklab/bridge/core'
 ```
-
-The root entry does not export Vue or React.
 
 ## Vue
 
@@ -37,10 +45,11 @@ The root entry does not export Vue or React.
 <script setup lang="ts">
 import { ref } from 'vue'
 import Bridge from '@blcklab/bridge/vue'
+import type { BridgeCommand } from '@blcklab/bridge'
 
 const open = ref(false)
 
-const commands = [
+const commands: BridgeCommand[] = [
   {
     name: 'greet',
     description: 'Say hello',
@@ -66,8 +75,9 @@ const commands = [
 ```tsx
 import { useState } from 'react'
 import { Bridge } from '@blcklab/bridge/react'
+import type { BridgeCommand } from '@blcklab/bridge'
 
-const commands = [
+const commands: BridgeCommand[] = [
   {
     name: 'greet',
     description: 'Say hello',
@@ -94,7 +104,7 @@ export function App() {
 }
 ```
 
-## Vanilla
+## Vanilla JavaScript
 
 ```ts
 import { createBridge } from '@blcklab/bridge'
@@ -131,30 +141,37 @@ const commands: BridgeCommand[] = [
 ]
 ```
 
-Built-in commands include `help`, `clear`, `cls`, `reset`, `echo`, and `history`.
+Built-in commands:
 
-## Props / options
+```txt
+help
+clear
+cls
+reset
+echo
+history
+```
 
-Vue and React components share the same main API. Vanilla uses the same names as options.
+## Props and options
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `open` | `boolean` | `false` | Controlled open state for Vue/React. |
+| `open` | `boolean` | `false` | Controlled open state for Vue and React. |
 | `commands` | `BridgeCommand[]` | `[]` | Commands available in the terminal. |
 | `name` | `string` | `'bridge'` | Terminal name and boot logo. |
 | `themePreset` | `BridgeThemePreset` | `'night'` | Theme preset. |
 | `theme` | `BridgeTheme` | `{}` | Theme overrides. |
 | `width` | `string` | `min(92vw, 56rem)` | Terminal width. |
-| `position` | `BridgePosition` | `'center'` | Position preset. |
-| `zIndex` | `number \| string` | `50` | Overlay z-index. |
-| `overlay` | `boolean` | `false` | Show blur/dark backdrop. |
-| `autoClose` | `boolean` | `false` | Close when clicking outside. |
+| `position` | `BridgePosition` | `'center'` | Initial position preset. |
+| `zIndex` | `number \| string` | `50` | Window z-index. |
+| `overlay` | `boolean` | `false` | Show a dark blurred backdrop. |
+| `autoClose` | `boolean` | `false` | Close when clicking outside the terminal. |
 | `autoFocus` | `boolean` | `true` | Focus input when opened. |
-| `draggable` | `boolean` | `true` | Enable `@blcklab/freedom` dragging. |
+| `draggable` | `boolean` | `true` | Enable dragging. |
 | `caretColor` | `string` | theme caret | Input caret color. |
-| `transparency` | `number \| string` | unset | Terminal background transparency only. |
-| `minimizable` | `boolean` | `true` | Enable yellow-dot minimize. |
-| `fullscreenable` | `boolean` | `true` | Enable green-dot fullscreen. |
+| `transparency` | `number \| string` | unset | Terminal background transparency. |
+| `minimizable` | `boolean` | `true` | Enable minimize control. |
+| `fullscreenable` | `boolean` | `true` | Enable fullscreen control. |
 
 ## Position presets
 
@@ -171,19 +188,17 @@ Vue and React components share the same main API. Vanilla uses the same names as
 'bottom-right'
 ```
 
-Example:
-
 ```vue
 <Bridge v-model:open="open" position="bottom-right" />
 ```
 
 ## Window controls
 
-Red closes and resets state on the next open.
-
-Yellow minimizes and preserves state.
-
-Green toggles fullscreen.
+| Control | Behavior |
+| --- | --- |
+| Red | Close terminal. |
+| Yellow | Minimize terminal. |
+| Green | Toggle fullscreen. |
 
 ## Themes
 
@@ -205,10 +220,13 @@ Available presets:
 'violet-glass'
 ```
 
-Example:
-
 ```tsx
-<Bridge open={open} onClose={() => setOpen(false)} themePreset="ocean-glass" transparency={0.72} />
+<Bridge
+  open={open}
+  onClose={() => setOpen(false)}
+  themePreset="ocean-glass"
+  transparency={0.72}
+/>
 ```
 
 ## Core engine
@@ -224,35 +242,6 @@ const engine = new BridgeEngine({
 await engine.run('hello')
 ```
 
-## Public names
+## License
 
-```ts
-Bridge
-BridgeProps
-BridgeCommand
-BridgeTheme
-BridgeInstance
-BridgeEngine
-createBridge()
-```
-
-## Build
-
-```bash
-npm install
-npm run build
-```
-
-The package publishes only `dist`.
-
-```bash
-npm publish --access public
-```
-
-## Tree-shaking design
-
-- Root entry exports only core and vanilla.
-- Vue is only loaded from `@blcklab/bridge/vue`.
-- React is only loaded from `@blcklab/bridge/react`.
-- Shared logic lives in `src/core`.
-- DOM mounting logic lives in `src/vanilla`.
+MIT

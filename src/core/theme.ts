@@ -125,6 +125,38 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     glow: 'none',
   },
 
+  premiumGlass: {
+  overlay: 'rgba(2, 6, 23, 0.28)',
+  overlayBlur: '14px',
+
+  bg: 'linear-gradient(135deg, rgba(15, 23, 42, 0.72), rgba(30, 41, 59, 0.48))',
+  border: 'rgba(255, 255, 255, 0.26)',
+
+  text: '#f8fafc',
+  muted: 'rgba(248, 250, 252, 0.62)',
+
+  prompt: '#bef264',
+  accent: '#93c5fd',
+  caret: '#bfdbfe',
+
+  shadow: `
+    0 32px 90px rgba(2, 6, 23, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06)
+  `,
+
+  radius: '1.35rem',
+  font: monoFont,
+
+  terminalBlur: '0px',
+  terminalSaturation: '185%',
+
+  glow: `
+    radial-gradient(circle at top left, rgba(147, 197, 253, 0.22), transparent 34%),
+    radial-gradient(circle at bottom right, rgba(167, 243, 208, 0.14), transparent 38%),
+    linear-gradient(135deg, rgba(255,255,255,0.16), transparent 42%)
+  `,
+},
   // Glass presets
   glass: {
     overlay: 'rgba(2, 6, 23, 0.18)',
@@ -139,7 +171,7 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     shadow: '0 28px 90px rgba(2, 6, 23, 0.42)',
     radius: '1.15rem',
     font: monoFont,
-    terminalBlur: '30px',
+    terminalBlur: '0px',
     terminalSaturation: '170%',
     glow: 'linear-gradient(135deg, rgba(255,255,255,0.12), transparent 36%, rgba(147,197,253,0.08))',
   },
@@ -207,7 +239,7 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     shadow: '0 28px 90px rgba(80, 7, 36, 0.42)',
     radius: '1.2rem',
     font: monoFont,
-    terminalBlur: '32px',
+    terminalBlur: '2px',
     terminalSaturation: '180%',
     glow: 'radial-gradient(circle at 12% 0%, rgba(251,207,232,0.24), transparent 34%), linear-gradient(145deg, rgba(255,255,255,0.08), transparent 48%)',
   },
@@ -224,7 +256,7 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     shadow: '0 28px 90px rgba(6, 78, 59, 0.36)',
     radius: '1.2rem',
     font: monoFont,
-    terminalBlur: '32px',
+    terminalBlur: '2px',
     terminalSaturation: '185%',
     glow: 'radial-gradient(circle at 14% 4%, rgba(110,231,183,0.22), transparent 34%), radial-gradient(circle at 86% 10%, rgba(34,211,238,0.14), transparent 30%)',
   },
@@ -241,7 +273,7 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     shadow: '0 28px 90px rgba(124, 45, 18, 0.36)',
     radius: '1.2rem',
     font: monoFont,
-    terminalBlur: '32px',
+    terminalBlur: '2px',
     terminalSaturation: '180%',
     glow: 'radial-gradient(circle at 14% 0%, rgba(251,146,60,0.24), transparent 34%), radial-gradient(circle at 86% 20%, rgba(244,114,182,0.18), transparent 32%)',
   },
@@ -258,7 +290,7 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     shadow: '0 28px 90px rgba(8, 47, 73, 0.38)',
     radius: '1.2rem',
     font: monoFont,
-    terminalBlur: '32px',
+    terminalBlur: '2px',
     terminalSaturation: '185%',
     glow: 'radial-gradient(circle at 16% 0%, rgba(125,211,252,0.24), transparent 34%), radial-gradient(circle at 82% 20%, rgba(45,212,191,0.16), transparent 32%)',
   },
@@ -275,7 +307,7 @@ export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
     shadow: '0 28px 90px rgba(46, 16, 101, 0.4)',
     radius: '1.2rem',
     font: monoFont,
-    terminalBlur: '34px',
+    terminalBlur: '3px',
     terminalSaturation: '190%',
     glow: 'radial-gradient(circle at 14% 0%, rgba(196,181,253,0.26), transparent 34%), radial-gradient(circle at 86% 18%, rgba(34,211,238,0.14), transparent 32%)',
   },
