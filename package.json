@@ -1,6 +1,6 @@
 {
   "name": "@blcklab/bridge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A clean, framework-friendly terminal bridge for web apps.",
   "type": "module",
   "main": "./dist/index.js",
