@@ -81,6 +81,6 @@
     "vue": "^3.5.13"
   },
   "dependencies": {
-    "@blcklab/freedom": "^0.1.4"
+    "@blcklab/freedom": "^0.2.2"
   }
 }
