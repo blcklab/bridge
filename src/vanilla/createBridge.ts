@@ -25,7 +25,7 @@ function toNode(value: Node | string | null | undefined) {
 
 function renderLine(line: BridgeOutputLine) {
   const element = document.createElement('div')
-  element.className = `bridge-line ${line.kind === 'logo' ? 'bridge-line--logo' : ''}`
+  element.className = `bridge-line ${line.kind === 'logo' ? 'bridge-line--logo' : line.kind === 'command' ? 'bridge-line--command' : ''}`
   if (line.spans) {
     for (const span of line.spans) {
       const child = document.createElement('span')

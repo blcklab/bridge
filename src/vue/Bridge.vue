@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
                 <div
                   v-if="line.spans"
                   class="bridge-line"
-                  :class="{ 'bridge-line--logo': line.kind === 'logo' }"
+                  :class="{ 'bridge-line--logo': line.kind === 'logo', 'bridge-line--command': line.kind === 'command' }"
                 >
                   <span
                     v-for="(span, spanIndex) in line.spans"
@@ -500,6 +500,7 @@ onBeforeUnmount(() => {
                 <div
                   v-else
                   class="bridge-line"
+                  :class="{ 'bridge-line--command': line.kind === 'command' }"
                   :style="{ color: line.color || 'var(--bridge-text)' }"
                 >
                   {{ line.text ?? '' }}

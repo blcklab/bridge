@@ -185,6 +185,20 @@
   line-height: 1.6;
 }
 
+/* The built-in help list only. Override these variables per application. */
+.bridge-line--command {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.28rem 0;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid var(--bridge-command-border, rgba(255, 255, 255, 0.12));
+  border-radius: var(--bridge-command-radius, 0.6rem);
+  background: var(--bridge-command-bg, rgba(5, 9, 20, 0.48));
+  color: var(--bridge-command-text, #f8fafc) !important;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
 .bridge-line--logo {
   display: block;
   max-width: 100%;

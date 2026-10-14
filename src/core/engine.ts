@@ -7,7 +7,7 @@ export type BridgeOutputLine = {
   text?: string
   color?: string
   spans?: BridgeSpan[]
-  kind?: 'normal' | 'info' | 'success' | 'error' | 'logo'
+  kind?: 'normal' | 'info' | 'success' | 'error' | 'logo' | 'command'
   [key: string]: unknown
 }
 
@@ -397,7 +397,8 @@ export class BridgeEngine {
         action: () => {
           const visible = this.commands.filter((command) => !command.hidden)
           return visible.map((command) => ({
-            text: `${command.name.padEnd(14)} ${command.description ?? ''}`
+            text: `${command.name.padEnd(14)} ${command.description ?? ''}`,
+            kind: 'command' as const
           }))
         },
       },

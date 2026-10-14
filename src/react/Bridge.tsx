@@ -63,14 +63,14 @@ function OutputLine({ line, index, ctx }: { line: BridgeOutputLine; index: numbe
   void custom
   if (line.spans) {
     return (
-      <div className={`bridge-line ${line.kind === 'logo' ? 'bridge-line--logo' : ''}`}>
+      <div className={`bridge-line ${line.kind === 'logo' ? 'bridge-line--logo' : line.kind === 'command' ? 'bridge-line--command' : ''}`}>
         {line.spans.map((span, spanIndex) => (
           <span key={spanIndex} style={{ color: span.color }}>{span.text}</span>
         ))}
       </div>
     )
   }
-  return <div className="bridge-line" style={{ color: line.color }}>{line.text}</div>
+  return <div className={`bridge-line ${line.kind === 'command' ? 'bridge-line--command' : ''}`} style={{ color: line.color }}>{line.text}</div>
 }
 
 export function Bridge({
