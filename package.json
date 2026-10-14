@@ -1,6 +1,6 @@
 {
   "name": "@blcklab/bridge",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "description": "A clean, framework-friendly terminal bridge for web apps.",
   "type": "module",
   "main": "./dist/index.js",
@@ -85,6 +85,7 @@
     "vue": "^3.5.13"
   },
   "dependencies": {
-    "@blcklab/freedom": "^0.2.2"
+    "@blcklab/freedom": "^0.2.2",
+    "@blcklab/sumijs": "^0.1.20"
   }
 }

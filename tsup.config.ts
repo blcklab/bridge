@@ -16,5 +16,14 @@ export default defineConfig({
   treeshake: true,
   target: 'es2020',
   outDir: 'dist',
-  external: ['@blcklab/freedom', 'react', 'react-dom', 'react/jsx-runtime', 'vue'],
+  external: [
+    '@blcklab/freedom',
+    '@blcklab/sumijs',
+    '@blcklab/sumijs/text',
+    '@blcklab/sumijs/fonts/block',
+    'react',
+    'react-dom',
+    'react/jsx-runtime',
+    'vue',
+  ],
 })

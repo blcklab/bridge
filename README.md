@@ -16,7 +16,7 @@ A powerful user tool for modern web applications.
 - Built-in command engine
 - Draggable terminal window
 - Minimize and fullscreen controls
-- Responsive ASCII boot logo
+- Responsive SumiJS-powered ASCII boot logo
 - Glass theme presets
 - No CSS import required
 
@@ -25,6 +25,8 @@ A powerful user tool for modern web applications.
 ```bash
 npm install @blcklab/bridge
 ```
+
+Bridge delegates boot-logo ASCII rendering to [`@blcklab/sumijs`](https://github.com/blcklab/sumijs). The core imports only the tree-shakeable text renderer and block font entry points; Bridge keeps responsibility for terminal-specific color spans and presentation.
 
 ## Imports
 

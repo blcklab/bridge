@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BridgeEngine } from '../src/core/index.js'
+import { BridgeEngine, generateAsciiLogo } from '../src/core/index.js'
 
 describe('Bridge', () => {
   it('runs commands', async () => {
@@ -22,5 +22,17 @@ describe('Bridge', () => {
     await cli.run('hi')
 
     expect(cli.output.some((line) => line.text === 'ok')).toBe(true)
+  })
+})
+
+describe('Bridge ASCII logo', () => {
+  it('uses the SumiJS block font output', () => {
+    expect(generateAsciiLogo('AV')).toEqual([
+      ' ███  █   █',
+      '█   █ █   █',
+      '█████ █   █',
+      '█   █  █ █',
+      '█   █   █',
+    ])
   })
 })
