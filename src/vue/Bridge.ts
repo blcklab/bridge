@@ -5,10 +5,20 @@ import { bridgeStyleVars, type BridgePosition, type BridgeTheme, type BridgeThem
 import { injectBridgeStyles } from '../style.js'
 
 function renderLine(line: BridgeOutputLine) {
+  const classes = [
+    'bridge-line',
+    line.kind === 'logo' && 'bridge-line--logo',
+    line.kind === 'command' && 'bridge-line--command',
+  ]
+
   if (line.spans) {
-    return h('div', { class: ['bridge-line', line.kind === 'logo' && 'bridge-line--logo'] }, line.spans.map((span) => h('span', { style: { color: span.color } }, span.text)))
+    return h('div', { class: classes }, line.spans.map((span) => h('span', { style: { color: span.color } }, span.text)))
   }
-  return h('div', { class: 'bridge-line', style: { color: line.color } }, line.text)
+
+  return h('div', {
+    class: classes,
+    style: { color: line.kind === 'command' ? 'var(--bridge-command-text, var(--bridge-text))' : line.color },
+  }, line.text)
 }
 
 export default defineComponent({

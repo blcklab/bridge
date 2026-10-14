@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
                   v-else
                   class="bridge-line"
                   :class="{ 'bridge-line--command': line.kind === 'command' }"
-                  :style="{ color: line.color || 'var(--bridge-text)' }"
+                  :style="{ color: line.kind === 'command' ? 'var(--bridge-command-text, var(--bridge-text))' : (line.color || 'var(--bridge-text)') }"
                 >
                   {{ line.text ?? '' }}
                 </div>

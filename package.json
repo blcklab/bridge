@@ -1,6 +1,6 @@
 {
   "name": "@blcklab/bridge",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "A clean, framework-friendly terminal bridge for web apps.",
   "type": "module",
   "main": "./dist/index.js",
@@ -33,9 +33,13 @@
   ],
   "sideEffects": false,
   "scripts": {
+    "sync:styles": "node scripts/sync-style.mjs",
+    "prebuild": "npm run sync:styles",
     "build": "tsup",
     "dev": "tsup --watch",
+    "pretypecheck": "npm run sync:styles",
     "typecheck": "tsc --noEmit -p tsconfig.json",
+    "pretest": "npm run sync:styles",
     "test": "vitest run",
     "prepublishOnly": "npm run build",
     "changeset": "changeset",

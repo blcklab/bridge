@@ -70,7 +70,7 @@ function OutputLine({ line, index, ctx }: { line: BridgeOutputLine; index: numbe
       </div>
     )
   }
-  return <div className={`bridge-line ${line.kind === 'command' ? 'bridge-line--command' : ''}`} style={{ color: line.color }}>{line.text}</div>
+  return <div className={`bridge-line ${line.kind === 'command' ? 'bridge-line--command' : ''}`} style={{ color: line.kind === 'command' ? 'var(--bridge-command-text, var(--bridge-text))' : line.color }}>{line.text}</div>
 }
 
 export function Bridge({

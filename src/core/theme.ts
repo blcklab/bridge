@@ -3,6 +3,7 @@ export type BridgeThemePreset =
   | 'light'
   | 'cobalt'
   | 'carbon'
+  | 'premiumGlass'
   | 'glass'
   | 'frost'
   | 'aurora'
@@ -42,6 +43,10 @@ export type BridgeTheme = {
   terminalBlur?: string
   terminalSaturation?: string
   glow?: string
+  commandBg?: string
+  commandBorder?: string
+  commandText?: string
+  commandRadius?: string
 }
 
 export type BridgeSizeOptions = {
@@ -55,7 +60,10 @@ export type BridgeSizeOptions = {
 const monoFont =
   "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
 
-export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
+type BridgeCommandThemeKey = 'commandBg' | 'commandBorder' | 'commandText' | 'commandRadius'
+type BridgePresetTheme = Required<Omit<BridgeTheme, BridgeCommandThemeKey>> & Partial<Pick<BridgeTheme, BridgeCommandThemeKey>>
+
+export const bridgeThemes: Record<string, BridgePresetTheme> = {
   night: {
     overlay: 'rgba(0, 0, 0, 0.45)',
     overlayBlur: '4px',
@@ -322,7 +330,7 @@ export function resolveBridgeTheme(theme: BridgeTheme = {}, preset: BridgeThemeP
 
 export function toCssVars(theme: BridgeTheme = {}, preset: BridgeThemePreset = 'night') {
   const resolved = resolveBridgeTheme(theme, preset)
-  return {
+  const vars: Record<string, string> = {
     '--bridge-overlay': resolved.overlay,
     '--bridge-overlay-blur': resolved.overlayBlur,
     '--bridge-bg': resolved.bg,
@@ -338,7 +346,14 @@ export function toCssVars(theme: BridgeTheme = {}, preset: BridgeThemePreset = '
     '--bridge-terminal-blur': resolved.terminalBlur,
     '--bridge-terminal-saturation': resolved.terminalSaturation,
     '--bridge-glow': resolved.glow,
-  } satisfies Record<string, string>
+  }
+
+  if (resolved.commandBg !== undefined) vars['--bridge-command-bg'] = resolved.commandBg
+  if (resolved.commandBorder !== undefined) vars['--bridge-command-border'] = resolved.commandBorder
+  if (resolved.commandText !== undefined) vars['--bridge-command-text'] = resolved.commandText
+  if (resolved.commandRadius !== undefined) vars['--bridge-command-radius'] = resolved.commandRadius
+
+  return vars
 }
 
 function toTransparencyPercent(value: number | string) {

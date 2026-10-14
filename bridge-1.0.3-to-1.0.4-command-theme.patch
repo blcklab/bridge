@@ -1,0 +1,637 @@
+diff --git a/README.md b/README.md
+index 6e35fcf..1b061f8 100644
+--- a/README.md
++++ b/README.md
+@@ -209,6 +209,7 @@ Available presets:
+ 'light'
+ 'cobalt'
+ 'carbon'
++'premiumGlass'
+ 'glass'
+ 'frost'
+ 'aurora'
+@@ -229,6 +230,19 @@ Available presets:
+ />
+ ```
+ 
++Theme overrides can also target the built-in `help` command list without affecting other terminal output:
++
++```ts
++const theme = {
++  commandBg: 'rgba(3, 7, 18, 0.24)',
++  commandBorder: 'rgba(255, 255, 255, 0.08)',
++  commandText: 'rgba(226, 232, 240, 0.88)',
++  commandRadius: '0.55rem',
++}
++```
++
++Use it with `theme={theme}` in React, `:theme="theme"` in Vue, or the `theme` option in vanilla Bridge.
++
+ ## Core engine
+ 
+ ```ts
+diff --git a/package.json b/package.json
+index af3a551..2205b13 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@blcklab/bridge",
+-  "version": "1.0.3",
++  "version": "1.0.4",
+   "description": "A clean, framework-friendly terminal bridge for web apps.",
+   "type": "module",
+   "main": "./dist/index.js",
+@@ -33,9 +33,13 @@
+   ],
+   "sideEffects": false,
+   "scripts": {
++    "sync:styles": "node scripts/sync-style.mjs",
++    "prebuild": "npm run sync:styles",
+     "build": "tsup",
+     "dev": "tsup --watch",
++    "pretypecheck": "npm run sync:styles",
+     "typecheck": "tsc --noEmit -p tsconfig.json",
++    "pretest": "npm run sync:styles",
+     "test": "vitest run",
+     "prepublishOnly": "npm run build",
+     "changeset": "changeset",
+diff --git a/scripts/sync-style.mjs b/scripts/sync-style.mjs
+new file mode 100644
+index 0000000..17a9b11
+--- /dev/null
++++ b/scripts/sync-style.mjs
+@@ -0,0 +1,16 @@
++import { readFile, writeFile } from 'node:fs/promises'
++import { fileURLToPath } from 'node:url'
++
++const root = fileURLToPath(new URL('../', import.meta.url))
++const cssPath = new URL('../src/style.css', import.meta.url)
++const tsPath = new URL('../src/style.ts', import.meta.url)
++
++const css = await readFile(cssPath, 'utf8')
++if (css.includes('`') || css.includes('${')) {
++  throw new Error('src/style.css contains template-literal syntax that must be escaped before syncing.')
++}
++
++const source = `// Generated from src/style.css by scripts/sync-style.mjs.\n// Edit src/style.css, then run npm run sync:styles.\nexport const bridgeCSS = String.raw\`${css}\`\n\nlet bridgeStylesInjected = false\n\nexport function injectBridgeStyles(): HTMLStyleElement | null {\n  if (typeof document === 'undefined') return null\n\n  const existing = document.getElementById('blcklab-bridge-styles') as HTMLStyleElement | null\n  if (existing) {\n    bridgeStylesInjected = true\n    return existing\n  }\n\n  if (bridgeStylesInjected) return null\n\n  const style = document.createElement('style')\n  style.id = 'blcklab-bridge-styles'\n  style.textContent = bridgeCSS\n  document.head.appendChild(style)\n  bridgeStylesInjected = true\n\n  return style\n}\n`
++
++await writeFile(tsPath, source)
++console.log(`Synced ${cssPath.pathname.replace(root, '')} -> ${tsPath.pathname.replace(root, '')}`)
+diff --git a/src/core/theme.ts b/src/core/theme.ts
+index 7f55808..80cf235 100644
+--- a/src/core/theme.ts
++++ b/src/core/theme.ts
+@@ -3,6 +3,7 @@ export type BridgeThemePreset =
+   | 'light'
+   | 'cobalt'
+   | 'carbon'
++  | 'premiumGlass'
+   | 'glass'
+   | 'frost'
+   | 'aurora'
+@@ -42,6 +43,10 @@ export type BridgeTheme = {
+   terminalBlur?: string
+   terminalSaturation?: string
+   glow?: string
++  commandBg?: string
++  commandBorder?: string
++  commandText?: string
++  commandRadius?: string
+ }
+ 
+ export type BridgeSizeOptions = {
+@@ -55,7 +60,10 @@ export type BridgeSizeOptions = {
+ const monoFont =
+   "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
+ 
+-export const bridgeThemes: Record<string, Required<BridgeTheme>> = {
++type BridgeCommandThemeKey = 'commandBg' | 'commandBorder' | 'commandText' | 'commandRadius'
++type BridgePresetTheme = Required<Omit<BridgeTheme, BridgeCommandThemeKey>> & Partial<Pick<BridgeTheme, BridgeCommandThemeKey>>
++
++export const bridgeThemes: Record<string, BridgePresetTheme> = {
+   night: {
+     overlay: 'rgba(0, 0, 0, 0.45)',
+     overlayBlur: '4px',
+@@ -322,7 +330,7 @@ export function resolveBridgeTheme(theme: BridgeTheme = {}, preset: BridgeThemeP
+ 
+ export function toCssVars(theme: BridgeTheme = {}, preset: BridgeThemePreset = 'night') {
+   const resolved = resolveBridgeTheme(theme, preset)
+-  return {
++  const vars: Record<string, string> = {
+     '--bridge-overlay': resolved.overlay,
+     '--bridge-overlay-blur': resolved.overlayBlur,
+     '--bridge-bg': resolved.bg,
+@@ -338,7 +346,14 @@ export function toCssVars(theme: BridgeTheme = {}, preset: BridgeThemePreset = '
+     '--bridge-terminal-blur': resolved.terminalBlur,
+     '--bridge-terminal-saturation': resolved.terminalSaturation,
+     '--bridge-glow': resolved.glow,
+-  } satisfies Record<string, string>
++  }
++
++  if (resolved.commandBg !== undefined) vars['--bridge-command-bg'] = resolved.commandBg
++  if (resolved.commandBorder !== undefined) vars['--bridge-command-border'] = resolved.commandBorder
++  if (resolved.commandText !== undefined) vars['--bridge-command-text'] = resolved.commandText
++  if (resolved.commandRadius !== undefined) vars['--bridge-command-radius'] = resolved.commandRadius
++
++  return vars
+ }
+ 
+ function toTransparencyPercent(value: number | string) {
+diff --git a/src/react/Bridge.tsx b/src/react/Bridge.tsx
+index d64eefb..9d0ff72 100644
+--- a/src/react/Bridge.tsx
++++ b/src/react/Bridge.tsx
+@@ -70,7 +70,7 @@ function OutputLine({ line, index, ctx }: { line: BridgeOutputLine; index: numbe
+       </div>
+     )
+   }
+-  return <div className={`bridge-line ${line.kind === 'command' ? 'bridge-line--command' : ''}`} style={{ color: line.color }}>{line.text}</div>
++  return <div className={`bridge-line ${line.kind === 'command' ? 'bridge-line--command' : ''}`} style={{ color: line.kind === 'command' ? 'var(--bridge-command-text, var(--bridge-text))' : line.color }}>{line.text}</div>
+ }
+ 
+ export function Bridge({
+diff --git a/src/style.css b/src/style.css
+index 04e7286..ed1e2ac 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -185,16 +185,19 @@
+   line-height: 1.6;
+ }
+ 
+-/* The built-in help list only. Override these variables per application. */
++/* The built-in help list only. The command* BridgeTheme keys override these defaults. */
+ .bridge-line--command {
+   box-sizing: border-box;
+   width: 100%;
+   margin: 0.28rem 0;
+   padding: 0.55rem 0.85rem;
+-  border: 1px solid var(--bridge-command-border, rgba(255, 255, 255, 0.12));
++  border: 1px solid var(
++    --bridge-command-border,
++    color-mix(in srgb, var(--bridge-text, #e5e7eb) 14%, transparent)
++  );
+   border-radius: var(--bridge-command-radius, 0.6rem);
+-  background: var(--bridge-command-bg, rgba(5, 9, 20, 0.48));
+-  color: var(--bridge-command-text, #f8fafc) !important;
++  background: var(--bridge-command-bg, rgba(5, 9, 20, 0.28));
++  color: var(--bridge-command-text, var(--bridge-text, #e5e7eb));
+   font-size: 0.8rem;
+   line-height: 1.5;
+ }
+diff --git a/src/style.ts b/src/style.ts
+index 4e164aa..9ea27a3 100644
+--- a/src/style.ts
++++ b/src/style.ts
+@@ -1,4 +1,352 @@
+-export const bridgeCSS = ".bridge-overlay {\n  z-index: var(--bridge-z-index, 50);\n  display: block;\n  opacity: 0;\n  visibility: hidden;\n  background: transparent;\n  backdrop-filter: none;\n  transition: opacity 150ms ease, visibility 0s linear 150ms;\n}\n\n.bridge-overlay--ready {\n  opacity: 1;\n  visibility: visible;\n  transition-delay: 0s;\n}\n\n.bridge-overlay--positioned {\n  position: fixed;\n  inset: 0;\n  display: block;\n  padding: 0;\n  pointer-events: none;\n}\n\n.bridge-overlay--interactive {\n  pointer-events: auto;\n}\n\n.bridge-overlay--visible {\n  background: var(--bridge-overlay, rgba(0, 0, 0, 0.45));\n  backdrop-filter: blur(var(--bridge-overlay-blur, 4px));\n}\n\n.bridge-overlay--layout {\n  display: flex;\n  padding: 1rem;\n  pointer-events: auto;\n}\n\n.bridge-overlay--layout.bridge-position--center,\n.bridge-overlay--layout.bridge-position--middle {\n  align-items: center;\n  justify-content: center;\n}\n\n.bridge-overlay--layout.bridge-position--top {\n  align-items: flex-start;\n  justify-content: center;\n}\n\n.bridge-overlay--layout.bridge-position--bottom {\n  align-items: flex-end;\n  justify-content: center;\n}\n\n.bridge-overlay--layout.bridge-position--left {\n  align-items: center;\n  justify-content: flex-start;\n}\n\n.bridge-overlay--layout.bridge-position--right {\n  align-items: center;\n  justify-content: flex-end;\n}\n\n.bridge-overlay--layout.bridge-position--top-left {\n  align-items: flex-start;\n  justify-content: flex-start;\n}\n\n.bridge-overlay--layout.bridge-position--top-right {\n  align-items: flex-start;\n  justify-content: flex-end;\n}\n\n.bridge-overlay--layout.bridge-position--bottom-left {\n  align-items: flex-end;\n  justify-content: flex-start;\n}\n\n.bridge-overlay--layout.bridge-position--bottom-right {\n  align-items: flex-end;\n  justify-content: flex-end;\n}\n\n.bridge-terminal {\n  box-sizing: border-box;\n  position: relative;\n  width: var(--bridge-width, min(92vw, 56rem));\n  height: min(36rem, calc(100dvh - 2rem));\n  min-height: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  border-radius: var(--bridge-radius, 1rem);\n  border: 1px solid var(--bridge-border, rgba(255, 255, 255, 0.12));\n  background: color-mix(in srgb, var(--bridge-bg, rgba(9, 10, 14, 0.88)) var(--bridge-bg-visibility, 100%), transparent);\n  background-image: var(--bridge-glow, none);\n  background-blend-mode: overlay;\n  color: var(--bridge-text, #e5e7eb);\n  box-shadow: var(--bridge-shadow, 0 24px 80px rgba(0, 0, 0, 0.72));\n  backdrop-filter: blur(var(--bridge-terminal-blur, 24px)) saturate(var(--bridge-terminal-saturation, 140%));\n  -webkit-backdrop-filter: blur(var(--bridge-terminal-blur, 24px)) saturate(var(--bridge-terminal-saturation, 140%));\n  font-family: var(--bridge-font, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);\n  pointer-events: auto;\n  animation: bridge-fade-in 150ms ease;\n}\n\n.bridge-terminal--freedom {\n  position: fixed;\n  margin: 0;\n  flex: none;\n}\n\n.bridge-titlebar {\n  min-height: 44px;\n  display: flex;\n  align-items: center;\n  gap: 0.75rem;\n  padding: 0 1rem;\n  border-bottom: 1px solid var(--bridge-border, rgba(255, 255, 255, 0.12));\n  user-select: none;\n}\n\n.bridge-dots {\n  display: flex;\n  gap: 0.375rem;\n  align-items: center;\n}\n\n.bridge-dot {\n  appearance: none;\n  width: 0.75rem;\n  height: 0.75rem;\n  display: inline-flex;\n  border-radius: 999px;\n  border: 0;\n  padding: 0;\n  flex: 0 0 auto;\n  background: var(--bridge-muted, rgba(229, 231, 235, 0.45));\n}\n\n.bridge-dot--close { background: #ff5f57; cursor: pointer; }\n.bridge-dot--minimize { background: #ffbd2e; cursor: pointer; }\n.bridge-dot--maximize { background: #28c840; cursor: pointer; }\n\n.bridge-terminal--fullscreen {\n  position: fixed !important;\n  inset: 1rem !important;\n  width: auto !important;\n  height: auto !important;\n  max-height: none !important;\n  min-height: 0 !important;\n  transform: none !important;\n}\n\n.bridge-title {\n  color: var(--bridge-muted, rgba(229, 231, 235, 0.45));\n  font-size: 0.75rem;\n  line-height: 1;\n}\n\n.bridge-output {\n  flex: 1;\n  overflow: auto;\n  overflow-x: hidden;\n  padding: 1.25rem 1.5rem;\n  container-type: inline-size;\n  scrollbar-width: thin;\n  scrollbar-color: color-mix(in srgb, var(--bridge-text, #fff) 20%, transparent) transparent;\n}\n\n.bridge-output::-webkit-scrollbar { width: 4px; }\n.bridge-output::-webkit-scrollbar-track { background: transparent; }\n.bridge-output::-webkit-scrollbar-thumb {\n  border-radius: 999px;\n  background: color-mix(in srgb, var(--bridge-text, #fff) 20%, transparent);\n}\n\n.bridge-line {\n  min-height: 1.35em;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  font-size: 0.8125rem;\n  line-height: 1.6;\n}\n\n.bridge-line--logo {\n  display: block;\n  max-width: 100%;\n  white-space: pre;\n  overflow: hidden;\n  text-overflow: clip;\n  font-size: clamp(0.5rem, 1.75cqw, 0.8125rem);\n  line-height: 1.12;\n  letter-spacing: -0.02em;\n}\n\n@supports not (font-size: 1cqw) {\n  .bridge-line--logo {\n    font-size: clamp(0.5rem, 1.8vw, 0.8125rem);\n  }\n}\n\n.bridge-inputbar {\n  min-height: 52px;\n  display: flex;\n  align-items: center;\n  gap: 0.75rem;\n  padding: 0 1.5rem;\n  border-top: 1px solid var(--bridge-border, rgba(255, 255, 255, 0.12));\n}\n\n.bridge-prompt {\n  color: var(--bridge-prompt, #4ade80);\n  white-space: nowrap;\n  font-size: 0.8125rem;\n}\n\n.bridge-input-wrap {\n  position: relative;\n  flex: 1;\n  min-width: 0;\n}\n\n.bridge-input,\n.bridge-ghost {\n  width: 100%;\n  font: inherit;\n  font-size: 0.8125rem;\n  line-height: 1.5;\n  letter-spacing: inherit;\n}\n\n.bridge-input {\n  position: relative;\n  z-index: 1;\n  border: 0;\n  outline: 0;\n  padding: 0;\n  color: var(--bridge-text, #e5e7eb);\n  background: transparent;\n  caret-color: var(--bridge-caret, var(--bridge-accent, #8b5cf6));\n  text-shadow: none;\n  -webkit-text-fill-color: var(--bridge-text, #e5e7eb);\n}\n\n.bridge-ghost {\n  position: absolute;\n  inset: 0;\n  z-index: 0;\n  pointer-events: none;\n  color: var(--bridge-muted, rgba(229, 231, 235, 0.45));\n  opacity: 0.58;\n  white-space: pre;\n  text-shadow: none;\n}\n\n.bridge-sr-only {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n@keyframes bridge-fade-in {\n  from { opacity: 0; }\n  to { opacity: 1; }\n}\n\n@keyframes bridge-slide-in {\n  from { opacity: 0; transform: translateY(6px) scale(0.98); }\n  to { opacity: 1; transform: translateY(0) scale(1); }\n}\n\n@media (max-width: 640px) {\n  .bridge-overlay--layout {\n    padding: 0.75rem;\n  }\n\n  .bridge-terminal {\n    width: min(100%, var(--bridge-width, 100%));\n    height: min(36rem, calc(100dvh - 1.5rem));\n    min-height: 0;\n  }\n\n  .bridge-terminal--fullscreen {\n    inset: 0.75rem !important;\n    width: auto !important;\n    height: auto !important;\n    max-height: none !important;\n  }\n\n  .bridge-overlay--layout.bridge-position--left,\n  .bridge-overlay--layout.bridge-position--right,\n  .bridge-overlay--layout.bridge-position--top-left,\n  .bridge-overlay--layout.bridge-position--top-right,\n  .bridge-overlay--layout.bridge-position--bottom-left,\n  .bridge-overlay--layout.bridge-position--bottom-right {\n    justify-content: center;\n  }\n\n  .bridge-output {\n    padding: 1rem;\n  }\n\n  .bridge-line--logo {\n    font-size: clamp(0.42rem, 2.25cqw, 0.62rem);\n    line-height: 1.08;\n    letter-spacing: -0.04em;\n  }\n\n  .bridge-inputbar {\n    padding: 0 1rem;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .bridge-overlay,\n  .bridge-terminal {\n    animation: none;\n  }\n}\n"
++// Generated from src/style.css by scripts/sync-style.mjs.
++// Edit src/style.css, then run npm run sync:styles.
++export const bridgeCSS = String.raw`.bridge-overlay {
++  z-index: var(--bridge-z-index, 50);
++  display: block;
++  opacity: 0;
++  visibility: hidden;
++  background: transparent;
++  backdrop-filter: none;
++  transition: opacity 150ms ease, visibility 0s linear 150ms;
++}
++
++.bridge-overlay--ready {
++  opacity: 1;
++  visibility: visible;
++  transition-delay: 0s;
++}
++
++.bridge-overlay--positioned {
++  position: fixed;
++  inset: 0;
++  display: block;
++  padding: 0;
++  pointer-events: none;
++}
++
++.bridge-overlay--interactive {
++  pointer-events: auto;
++}
++
++.bridge-overlay--visible {
++  background: var(--bridge-overlay, rgba(0, 0, 0, 0.45));
++  backdrop-filter: blur(var(--bridge-overlay-blur, 4px));
++}
++
++.bridge-overlay--layout {
++  display: flex;
++  padding: 1rem;
++  pointer-events: auto;
++}
++
++.bridge-overlay--layout.bridge-position--center,
++.bridge-overlay--layout.bridge-position--middle {
++  align-items: center;
++  justify-content: center;
++}
++
++.bridge-overlay--layout.bridge-position--top {
++  align-items: flex-start;
++  justify-content: center;
++}
++
++.bridge-overlay--layout.bridge-position--bottom {
++  align-items: flex-end;
++  justify-content: center;
++}
++
++.bridge-overlay--layout.bridge-position--left {
++  align-items: center;
++  justify-content: flex-start;
++}
++
++.bridge-overlay--layout.bridge-position--right {
++  align-items: center;
++  justify-content: flex-end;
++}
++
++.bridge-overlay--layout.bridge-position--top-left {
++  align-items: flex-start;
++  justify-content: flex-start;
++}
++
++.bridge-overlay--layout.bridge-position--top-right {
++  align-items: flex-start;
++  justify-content: flex-end;
++}
++
++.bridge-overlay--layout.bridge-position--bottom-left {
++  align-items: flex-end;
++  justify-content: flex-start;
++}
++
++.bridge-overlay--layout.bridge-position--bottom-right {
++  align-items: flex-end;
++  justify-content: flex-end;
++}
++
++.bridge-terminal {
++  box-sizing: border-box;
++  position: relative;
++  width: var(--bridge-width, min(92vw, 56rem));
++  height: min(36rem, calc(100dvh - 2rem));
++  min-height: 0;
++  display: flex;
++  flex-direction: column;
++  overflow: hidden;
++  border-radius: var(--bridge-radius, 1rem);
++  border: 1px solid var(--bridge-border, rgba(255, 255, 255, 0.12));
++  background: color-mix(in srgb, var(--bridge-bg, rgba(9, 10, 14, 0.88)) var(--bridge-bg-visibility, 100%), transparent);
++  background-image: var(--bridge-glow, none);
++  background-blend-mode: overlay;
++  color: var(--bridge-text, #e5e7eb);
++  box-shadow: var(--bridge-shadow, 0 24px 80px rgba(0, 0, 0, 0.72));
++  backdrop-filter: blur(var(--bridge-terminal-blur, 24px)) saturate(var(--bridge-terminal-saturation, 140%));
++  -webkit-backdrop-filter: blur(var(--bridge-terminal-blur, 24px)) saturate(var(--bridge-terminal-saturation, 140%));
++  font-family: var(--bridge-font, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
++  pointer-events: auto;
++  animation: bridge-fade-in 150ms ease;
++}
++
++.bridge-terminal--freedom {
++  position: fixed;
++  margin: 0;
++  flex: none;
++}
++
++.bridge-titlebar {
++  min-height: 44px;
++  display: flex;
++  align-items: center;
++  gap: 0.75rem;
++  padding: 0 1rem;
++  border-bottom: 1px solid var(--bridge-border, rgba(255, 255, 255, 0.12));
++  user-select: none;
++}
++
++.bridge-dots {
++  display: flex;
++  gap: 0.375rem;
++  align-items: center;
++}
++
++.bridge-dot {
++  appearance: none;
++  width: 0.75rem;
++  height: 0.75rem;
++  display: inline-flex;
++  border-radius: 999px;
++  border: 0;
++  padding: 0;
++  flex: 0 0 auto;
++  background: var(--bridge-muted, rgba(229, 231, 235, 0.45));
++}
++
++.bridge-dot--close { background: #ff5f57; cursor: pointer; }
++.bridge-dot--minimize { background: #ffbd2e; cursor: pointer; }
++.bridge-dot--maximize { background: #28c840; cursor: pointer; }
++
++.bridge-terminal--fullscreen {
++  position: fixed !important;
++  inset: 1rem !important;
++  width: auto !important;
++  height: auto !important;
++  max-height: none !important;
++  min-height: 0 !important;
++  transform: none !important;
++}
++
++.bridge-title {
++  color: var(--bridge-muted, rgba(229, 231, 235, 0.45));
++  font-size: 0.75rem;
++  line-height: 1;
++}
++
++.bridge-output {
++  flex: 1;
++  overflow: auto;
++  overflow-x: hidden;
++  padding: 1.25rem 1.5rem;
++  container-type: inline-size;
++  scrollbar-width: thin;
++  scrollbar-color: color-mix(in srgb, var(--bridge-text, #fff) 20%, transparent) transparent;
++}
++
++.bridge-output::-webkit-scrollbar { width: 4px; }
++.bridge-output::-webkit-scrollbar-track { background: transparent; }
++.bridge-output::-webkit-scrollbar-thumb {
++  border-radius: 999px;
++  background: color-mix(in srgb, var(--bridge-text, #fff) 20%, transparent);
++}
++
++.bridge-line {
++  min-height: 1.35em;
++  white-space: pre-wrap;
++  overflow-wrap: anywhere;
++  font-size: 0.8125rem;
++  line-height: 1.6;
++}
++
++/* The built-in help list only. The command* BridgeTheme keys override these defaults. */
++.bridge-line--command {
++  box-sizing: border-box;
++  width: 100%;
++  margin: 0.28rem 0;
++  padding: 0.55rem 0.85rem;
++  border: 1px solid var(
++    --bridge-command-border,
++    color-mix(in srgb, var(--bridge-text, #e5e7eb) 14%, transparent)
++  );
++  border-radius: var(--bridge-command-radius, 0.6rem);
++  background: var(--bridge-command-bg, rgba(5, 9, 20, 0.28));
++  color: var(--bridge-command-text, var(--bridge-text, #e5e7eb));
++  font-size: 0.8rem;
++  line-height: 1.5;
++}
++
++.bridge-line--logo {
++  display: block;
++  max-width: 100%;
++  white-space: pre;
++  overflow: hidden;
++  text-overflow: clip;
++  font-size: clamp(0.5rem, 1.75cqw, 0.8125rem);
++  line-height: 1.12;
++  letter-spacing: -0.02em;
++}
++
++@supports not (font-size: 1cqw) {
++  .bridge-line--logo {
++    font-size: clamp(0.5rem, 1.8vw, 0.8125rem);
++  }
++}
++
++.bridge-inputbar {
++  min-height: 52px;
++  display: flex;
++  align-items: center;
++  gap: 0.75rem;
++  padding: 0 1.5rem;
++  border-top: 1px solid var(--bridge-border, rgba(255, 255, 255, 0.12));
++}
++
++.bridge-prompt {
++  color: var(--bridge-prompt, #4ade80);
++  white-space: nowrap;
++  font-size: 0.8125rem;
++}
++
++.bridge-input-wrap {
++  position: relative;
++  flex: 1;
++  min-width: 0;
++}
++
++.bridge-input,
++.bridge-ghost {
++  width: 100%;
++  font: inherit;
++  font-size: 0.8125rem;
++  line-height: 1.5;
++  letter-spacing: inherit;
++}
++
++.bridge-input {
++  position: relative;
++  z-index: 1;
++  border: 0;
++  outline: 0;
++  padding: 0;
++  color: var(--bridge-text, #e5e7eb);
++  background: transparent;
++  caret-color: var(--bridge-caret, var(--bridge-accent, #8b5cf6));
++  text-shadow: none;
++  -webkit-text-fill-color: var(--bridge-text, #e5e7eb);
++}
++
++.bridge-ghost {
++  position: absolute;
++  inset: 0;
++  z-index: 0;
++  pointer-events: none;
++  color: var(--bridge-muted, rgba(229, 231, 235, 0.45));
++  opacity: 0.58;
++  white-space: pre;
++  text-shadow: none;
++}
++
++.bridge-sr-only {
++  position: absolute;
++  width: 1px;
++  height: 1px;
++  padding: 0;
++  margin: -1px;
++  overflow: hidden;
++  clip: rect(0, 0, 0, 0);
++  white-space: nowrap;
++  border: 0;
++}
++
++@keyframes bridge-fade-in {
++  from { opacity: 0; }
++  to { opacity: 1; }
++}
++
++@keyframes bridge-slide-in {
++  from { opacity: 0; transform: translateY(6px) scale(0.98); }
++  to { opacity: 1; transform: translateY(0) scale(1); }
++}
++
++@media (max-width: 640px) {
++  .bridge-overlay--layout {
++    padding: 0.75rem;
++  }
++
++  .bridge-terminal {
++    width: min(100%, var(--bridge-width, 100%));
++    height: min(36rem, calc(100dvh - 1.5rem));
++    min-height: 0;
++  }
++
++  .bridge-terminal--fullscreen {
++    inset: 0.75rem !important;
++    width: auto !important;
++    height: auto !important;
++    max-height: none !important;
++  }
++
++  .bridge-overlay--layout.bridge-position--left,
++  .bridge-overlay--layout.bridge-position--right,
++  .bridge-overlay--layout.bridge-position--top-left,
++  .bridge-overlay--layout.bridge-position--top-right,
++  .bridge-overlay--layout.bridge-position--bottom-left,
++  .bridge-overlay--layout.bridge-position--bottom-right {
++    justify-content: center;
++  }
++
++  .bridge-output {
++    padding: 1rem;
++  }
++
++  .bridge-line--logo {
++    font-size: clamp(0.42rem, 2.25cqw, 0.62rem);
++    line-height: 1.08;
++    letter-spacing: -0.04em;
++  }
++
++  .bridge-inputbar {
++    padding: 0 1rem;
++  }
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .bridge-overlay,
++  .bridge-terminal {
++    animation: none;
++  }
++}
++`
++
+ let bridgeStylesInjected = false
+ 
+ export function injectBridgeStyles(): HTMLStyleElement | null {
+diff --git a/src/vanilla/createBridge.ts b/src/vanilla/createBridge.ts
+index d2d46f3..3b23b23 100644
+--- a/src/vanilla/createBridge.ts
++++ b/src/vanilla/createBridge.ts
+@@ -35,7 +35,7 @@ function renderLine(line: BridgeOutputLine) {
+     }
+     return element
+   }
+-  element.style.color = line.color ?? ''
++  element.style.color = line.kind === 'command' ? 'var(--bridge-command-text, var(--bridge-text))' : (line.color ?? '')
+   element.textContent = line.text ?? ''
+   return element
+ }
+diff --git a/src/vue/Bridge.ts b/src/vue/Bridge.ts
+index ddf24a9..e6ea332 100644
+--- a/src/vue/Bridge.ts
++++ b/src/vue/Bridge.ts
+@@ -5,10 +5,20 @@ import { bridgeStyleVars, type BridgePosition, type BridgeTheme, type BridgeThem
+ import { injectBridgeStyles } from '../style.js'
+ 
+ function renderLine(line: BridgeOutputLine) {
++  const classes = [
++    'bridge-line',
++    line.kind === 'logo' && 'bridge-line--logo',
++    line.kind === 'command' && 'bridge-line--command',
++  ]
++
+   if (line.spans) {
+-    return h('div', { class: ['bridge-line', line.kind === 'logo' && 'bridge-line--logo'] }, line.spans.map((span) => h('span', { style: { color: span.color } }, span.text)))
++    return h('div', { class: classes }, line.spans.map((span) => h('span', { style: { color: span.color } }, span.text)))
+   }
+-  return h('div', { class: 'bridge-line', style: { color: line.color } }, line.text)
++
++  return h('div', {
++    class: classes,
++    style: { color: line.kind === 'command' ? 'var(--bridge-command-text, var(--bridge-text))' : line.color },
++  }, line.text)
+ }
+ 
+ export default defineComponent({
+diff --git a/src/vue/Bridge.vue b/src/vue/Bridge.vue
+index 11a4b19..f0b7754 100644
+--- a/src/vue/Bridge.vue
++++ b/src/vue/Bridge.vue
+@@ -501,7 +501,7 @@ onBeforeUnmount(() => {
+                   v-else
+                   class="bridge-line"
+                   :class="{ 'bridge-line--command': line.kind === 'command' }"
+-                  :style="{ color: line.color || 'var(--bridge-text)' }"
++                  :style="{ color: line.kind === 'command' ? 'var(--bridge-command-text, var(--bridge-text))' : (line.color || 'var(--bridge-text)') }"
+                 >
+                   {{ line.text ?? '' }}
+                 </div>
+diff --git a/tests/theme.test.ts b/tests/theme.test.ts
+new file mode 100644
+index 0000000..834e20b
+--- /dev/null
++++ b/tests/theme.test.ts
+@@ -0,0 +1,39 @@
++import { describe, expect, it } from 'vitest'
++import { bridgeStyleVars, toCssVars, type BridgeThemePreset } from '../src/core/theme.js'
++import { bridgeCSS } from '../src/style.js'
++
++describe('Bridge theming', () => {
++  it('maps command-list theme overrides to CSS variables', () => {
++    const vars = toCssVars({
++      commandBg: 'rgba(3, 7, 18, 0.24)',
++      commandBorder: 'rgba(255, 255, 255, 0.08)',
++      commandText: 'rgba(226, 232, 240, 0.88)',
++      commandRadius: '0.55rem',
++    }, 'premiumGlass')
++
++    expect(vars['--bridge-command-bg']).toBe('rgba(3, 7, 18, 0.24)')
++    expect(vars['--bridge-command-border']).toBe('rgba(255, 255, 255, 0.08)')
++    expect(vars['--bridge-command-text']).toBe('rgba(226, 232, 240, 0.88)')
++    expect(vars['--bridge-command-radius']).toBe('0.55rem')
++  })
++
++  it('leaves command variables unset when the preset should inherit the built-in CSS defaults', () => {
++    const vars = bridgeStyleVars({ themePreset: 'light' })
++
++    expect(vars['--bridge-command-bg']).toBeUndefined()
++    expect(vars['--bridge-command-border']).toBeUndefined()
++    expect(vars['--bridge-command-text']).toBeUndefined()
++    expect(vars['--bridge-command-radius']).toBeUndefined()
++  })
++
++  it('ships the command-list rules in the runtime-injected stylesheet', () => {
++    expect(bridgeCSS).toContain('.bridge-line--command')
++    expect(bridgeCSS).toContain('--bridge-command-bg')
++    expect(bridgeCSS).toContain('--bridge-command-text')
++  })
++
++  it('includes premiumGlass in the typed preset names', () => {
++    const preset: BridgeThemePreset = 'premiumGlass'
++    expect(preset).toBe('premiumGlass')
++  })
++})

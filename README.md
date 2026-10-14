@@ -209,6 +209,7 @@ Available presets:
 'light'
 'cobalt'
 'carbon'
+'premiumGlass'
 'glass'
 'frost'
 'aurora'
@@ -228,6 +229,19 @@ Available presets:
   transparency={0.72}
 />
 ```
+
+Theme overrides can also target the built-in `help` command list without affecting other terminal output:
+
+```ts
+const theme = {
+  commandBg: 'rgba(3, 7, 18, 0.24)',
+  commandBorder: 'rgba(255, 255, 255, 0.08)',
+  commandText: 'rgba(226, 232, 240, 0.88)',
+  commandRadius: '0.55rem',
+}
+```
+
+Use it with `theme={theme}` in React, `:theme="theme"` in Vue, or the `theme` option in vanilla Bridge.
 
 ## Core engine
 

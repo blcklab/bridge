@@ -35,7 +35,7 @@ function renderLine(line: BridgeOutputLine) {
     }
     return element
   }
-  element.style.color = line.color ?? ''
+  element.style.color = line.kind === 'command' ? 'var(--bridge-command-text, var(--bridge-text))' : (line.color ?? '')
   element.textContent = line.text ?? ''
   return element
 }
