@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url';
 
 const manifest = JSON.parse(await readFile('.principia/playground.json', 'utf8'));
 const plugin = manifest.plugins[0];
-assert.equal(plugin.asset.version, '1.1.0');
+assert.equal(plugin.asset.version, '1.1.1');
+assert.equal(plugin.asset.path, 'dist/browser/index.js');
 
 for (const example of plugin.examples) {
   const folder = `${plugin.examplesRoot}/${example.id}`;
@@ -36,8 +37,16 @@ if (!packageDirectory) {
 
 const root = resolve(packageDirectory);
 const metadata = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
-assert.equal(metadata.version, '1.1.0');
-const { BridgeEngine, createBridge, bridgeThemes, toCssVars } = await import(pathToFileURL(resolve(root, 'dist/index.js')).href);
+assert.equal(metadata.version, '1.1.1');
+const bundlePath = resolve(root, plugin.asset.path);
+const bundle = await readFile(bundlePath, 'utf8');
+
+// A standalone browser entry must not have any static ESM dependencies.
+const { SourceTextModule } = await import('node:vm');
+assert.equal(typeof SourceTextModule, 'function', 'Run Node with --experimental-vm-modules');
+const compiled = new SourceTextModule(bundle);
+assert.deepEqual(compiled.dependencySpecifiers, [], 'Browser bundle must be self-contained');
+const { BridgeEngine, createBridge, bridgeThemes, toCssVars } = await import(pathToFileURL(bundlePath).href);
 assert.equal(typeof createBridge, 'function');
 assert.equal(Object.keys(bridgeThemes).length, 14);
 assert.ok(toCssVars({}, 'emerald-glass')['--bridge-bg']);

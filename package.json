@@ -36,6 +36,7 @@
     "sync:styles": "node scripts/sync-style.mjs",
     "prebuild": "npm run sync:styles",
     "build": "tsup",
+    "postbuild": "tsup --config tsup.browser.config.ts",
     "dev": "tsup --watch",
     "pretypecheck": "npm run sync:styles",
     "typecheck": "tsc --noEmit -p tsconfig.json",

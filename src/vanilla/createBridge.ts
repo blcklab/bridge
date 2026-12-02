@@ -120,7 +120,9 @@ export function createBridge(options: CreateBridgeOptions = {}): BridgeInstance 
   ghost.className = 'bridge-ghost'
   ghost.setAttribute('aria-hidden', 'true')
 
-  const engine = new Engine({ name, commands, colors, prompt, welcome, showWelcome, maxHistory, maxOutput, onChange: render })
+  const engine = new Engine({ name, commands, colors, prompt, welcome, showWelcome, maxHistory, maxOutput })
+  // Subscriptions render immediately; the engine binding must exist first.
+  engine.subscribe(render)
 
   function getTitlebarHeight() {
     return terminal.querySelector<HTMLElement>('.bridge-titlebar')?.getBoundingClientRect().height || 44
