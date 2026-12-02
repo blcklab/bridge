@@ -1,0 +1,8 @@
+{
+  "description": "Quoted arguments, aliases, history and autocomplete.",
+  "autoRun": true,
+  "viewport": {
+    "preset": "responsive",
+    "height": 780
+  }
+}

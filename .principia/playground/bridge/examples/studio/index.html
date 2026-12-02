@@ -1,0 +1,32 @@
+<main class="studio">
+  <header>
+    <div class="eyebrow">BLCKLAB / BRIDGE / 1.1.0</div>
+    <h1>Terminal Studio</h1>
+    <p>A live command workspace powered by the Bridge engine.</p>
+  </header>
+
+  <div class="metrics">
+    <div class="metric"><small>Commands</small><strong id="bridge-count">0</strong></div>
+    <div class="metric"><small>History</small><strong id="bridge-history-count">0</strong></div>
+    <div class="metric"><small>Activity</small><strong id="bridge-activity">Ready</strong></div>
+  </div>
+  <div class="toolbar">
+    <button id="bridge-example-one" type="button">status</button>
+    <button id="bridge-example-two" type="button">modules</button>
+    <button id="bridge-example-three" type="button">inspect renderer</button>
+  </div>
+  <section class="panel">
+    <div id="bridge-output" class="screen" role="log" aria-label="Terminal output"></div>
+    <div class="command-bar">
+      <span id="bridge-prompt"></span>
+      <input id="bridge-input" type="text" aria-label="Command" placeholder="Type help">
+      <button id="bridge-run" class="primary" type="button">Run</button>
+    </div>
+    <p id="bridge-suggestion" class="hint"></p>
+    <p class="hint">Enter runs the command. Up/Down browses history. Tab completes a command when available.</p>
+  </section>
+  <section class="panel">
+    <div class="eyebrow">ENGINE EVENTS</div>
+    <pre id="bridge-events" class="events" aria-live="polite"></pre>
+  </section>
+</main>

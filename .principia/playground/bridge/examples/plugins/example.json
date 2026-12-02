@@ -1,0 +1,8 @@
+{
+  "description": "Register commands and inspect real engine lifecycle events.",
+  "autoRun": true,
+  "viewport": {
+    "preset": "responsive",
+    "height": 780
+  }
+}

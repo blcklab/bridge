@@ -1,0 +1,8 @@
+{
+  "description": "A live command workspace powered by the Bridge engine.",
+  "autoRun": true,
+  "viewport": {
+    "preset": "responsive",
+    "height": 780
+  }
+}

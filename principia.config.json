@@ -1,0 +1,16 @@
+{
+  "title": "Bridge",
+  "description": "A framework-friendly terminal bridge for web applications.",
+  "project": {
+    "label": "blcklab/bridge",
+    "url": "https://github.com/blcklab/bridge"
+  },
+  "ref": "master",
+  "content": {
+    "root": "."
+  },
+  "entry": "README.md",
+  "playground": {
+    "manifest": ".principia/playground.json"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "title": "Bridge Playground",
+  "description": "Interactive application terminals powered by Bridge 1.1.0.",
+  "defaultPlugin": "bridge",
+  "plugins": [
+    {
+      "id": "bridge",
+      "label": "Bridge Terminal Studio",
+      "adapter": "dom",
+      "asset": {
+        "provider": "jsdelivr-npm",
+        "package": "@blcklab/bridge",
+        "version": "1.1.0",
+        "path": "+esm"
+      },
+      "examplesRoot": ".principia/playground/bridge/examples",
+      "defaultExample": "studio",
+      "examples": [
+        {
+          "id": "studio",
+          "label": "Terminal Studio",
+          "description": "A live command workspace powered by the Bridge engine.",
+          "order": 10,
+          "viewport": {
+            "preset": "responsive",
+            "height": 780
+          }
+        },
+        {
+          "id": "commands",
+          "label": "Command Engine",
+          "description": "Quoted arguments, aliases, history and autocomplete.",
+          "order": 20,
+          "viewport": {
+            "preset": "responsive",
+            "height": 780
+          }
+        },
+        {
+          "id": "themes",
+          "label": "Theme Gallery",
+          "description": "Explore all fourteen native terminal presets.",
+          "order": 30,
+          "viewport": {
+            "preset": "responsive",
+            "height": 780
+          }
+        },
+        {
+          "id": "async",
+          "label": "Async Commands",
+          "description": "Run local asynchronous tasks and streamed output.",
+          "order": 40,
+          "viewport": {
+            "preset": "responsive",
+            "height": 780
+          }
+        },
+        {
+          "id": "plugins",
+          "label": "Plugin Observatory",
+          "description": "Register commands and inspect real engine lifecycle events.",
+          "order": 50,
+          "viewport": {
+            "preset": "responsive",
+            "height": 780
+          }
+        },
+        {
+          "id": "window",
+          "label": "Native Window",
+          "description": "Native draggable terminal, minimize and fullscreen controls.",
+          "order": 60,
+          "viewport": {
+            "preset": "responsive",
+            "height": 780
+          }
+        }
+      ]
+    }
+  ]
+}

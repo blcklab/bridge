@@ -1,0 +1,8 @@
+{
+  "description": "Native draggable terminal, minimize and fullscreen controls.",
+  "autoRun": true,
+  "viewport": {
+    "preset": "responsive",
+    "height": 780
+  }
+}
